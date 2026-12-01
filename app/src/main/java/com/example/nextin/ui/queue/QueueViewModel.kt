@@ -245,7 +245,7 @@ class QueueViewModel(application: Application) : AndroidViewModel(application) {
         )
         val previous = mutableState.value
         mutableState.value = snapshot
-        wearSync.publish(snapshot, customerUid)
+        wearSync.publish(snapshot, customerUid, clock.now() - System.currentTimeMillis())
         if (mutableReady.value && previous != snapshot) {
             QueueAlerts.detect(previous, snapshot, customerUid).forEach { showAlert(it, snapshot) }
         }
@@ -311,6 +311,10 @@ class QueueViewModel(application: Application) : AndroidViewModel(application) {
     fun currentEntry(snapshot: QueueSnapshot): QueueEntry? =
         activeEntry(snapshot) ?: snapshot.entries.lastOrNull { it.customerUid == customerUid }
 
+    fun history(snapshot: QueueSnapshot): List<QueueEntry> = snapshot.entries
+        .filter { it.customerUid == customerUid && !CloudQueueCodec.isActive(it) }
+        .sortedByDescending { it.completedAtMillis ?: it.joinedAtMillis }
+
     fun join(
         businessId: String,
         name: String,
@@ -344,19 +348,19 @@ class QueueViewModel(application: Application) : AndroidViewModel(application) {
             it.id == entryId
         } == true
 
-    fun leave(entryId: String) {
+    fun leave(entryId: String, onSuccess: () -> Unit = {}) {
         if (isDemoEntry(entryId)) {
-            executeDemo { it.leave(entryId, customerUid) }
+            executeDemo(onSuccess = onSuccess) { it.leave(entryId, customerUid) }
         } else {
-            execute { customerCloud.leave(entryId) }
+            execute(onSuccess = onSuccess) { customerCloud.leave(entryId) }
         }
     }
 
-    fun confirmArrival(entryId: String) {
+    fun confirmArrival(entryId: String, onSuccess: () -> Unit = {}) {
         if (isDemoEntry(entryId)) {
-            executeDemo { it.confirmArrival(entryId, customerUid) }
+            executeDemo(onSuccess = onSuccess) { it.confirmArrival(entryId, customerUid) }
         } else {
-            execute { customerCloud.confirmArrival(entryId) }
+            execute(onSuccess = onSuccess) { customerCloud.confirmArrival(entryId) }
         }
     }
 
@@ -449,10 +453,12 @@ class QueueViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addWalkIn(id: String, name: String, size: Int, onSuccess: () -> Unit) =
         execute(onSuccess = onSuccess) { staffStore(id).addWalkIn(id, name, size) }
-    fun callParty(id: String, tableId: String?, entryId: String? = null) =
-        execute { staffStore(id).call(id, tableId, entryId) }
-    fun seat(id: String, entryId: String) = execute { staffStore(id).seat(id, entryId) }
-    fun remove(id: String, entryId: String) = execute { staffStore(id).remove(id, entryId) }
+    fun callParty(id: String, tableId: String?, entryId: String? = null, onSuccess: () -> Unit = {}) =
+        execute(onSuccess = onSuccess) { staffStore(id).call(id, tableId, entryId) }
+    fun seat(id: String, entryId: String, onSuccess: () -> Unit = {}) =
+        execute(onSuccess = onSuccess) { staffStore(id).seat(id, entryId) }
+    fun remove(id: String, entryId: String, onSuccess: () -> Unit = {}) =
+        execute(onSuccess = onSuccess) { staffStore(id).remove(id, entryId) }
     fun releaseTable(id: String, tableId: String) = execute { staffStore(id).releaseTable(id, tableId) }
     fun setQueueOpen(id: String, open: Boolean) = execute { staffStore(id).setQueueOpen(id, open) }
     fun keepExpired(id: String, entryId: String) = execute { staffStore(id).keepExpired(id, entryId) }

@@ -1,5 +1,10 @@
 package com.example.nextin.ui.theme
 
+import android.app.Activity
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -8,75 +13,250 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import com.example.nextin.R
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 
-private val LightColors = lightColorScheme(
-    primary = Color(0xFF6652A3),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFEADDFF),
-    onPrimaryContainer = Color(0xFF302052),
-
-    secondary = Color(0xFF536B91),
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE4EDFA),
-    onSecondaryContainer = Color(0xFF203653),
-
-    tertiary = Color(0xFF287755),
-    onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFDDF3E6),
-    onTertiaryContainer = Color(0xFF174E35),
-
-    background = Color(0xFFFCFAFF),
-    onBackground = Color(0xFF25212C),
-    surface = Color.White,
-    onSurface = Color(0xFF25212C),
-    surfaceVariant = Color(0xFFF1EDF8),
-    onSurfaceVariant = Color(0xFF655F70),
-    outline = Color(0xFF797181),
-    outlineVariant = Color(0xFFE1DBE9),
-
-    error = Color(0xFFB3261E),
-    onError = Color.White,
-    errorContainer = Color(0xFFF8E1DE),
-    onErrorContainer = Color(0xFF7A231D)
+@Immutable
+data class NextInColors(
+    val dark: Boolean,
+    val background: Color,
+    val surface: Color,
+    val border: Color,
+    val sheet: Color,
+    val hairline: Color,
+    val track: Color,
+    val ink: Color,
+    val muted: Color,
+    val inverse: Color,
+    val onInverse: Color,
+    val primary: Color,
+    val onPrimary: Color,
+    val primaryText: Color,
+    val primarySoft: Color,
+    val success: Color,
+    val onSuccess: Color,
+    val successText: Color,
+    val successSoft: Color,
+    val grace: Color,
+    val onGrace: Color,
+    val graceText: Color,
+    val graceSoft: Color,
+    val danger: Color,
+    val dangerFill: Color,
+    val dangerText: Color,
+    val dangerSoft: Color,
+    val accentText: Color,
+    val accentSoft: Color,
+    val glass: Color,
+    val photo: Color,
+    val inputBorder: Color,
+    val scrim: Color
 )
 
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFFD0BCFF),
-    onPrimary = Color(0xFF35235D),
-    primaryContainer = Color(0xFF4D3B73),
-    onPrimaryContainer = Color(0xFFEADDFF),
-    secondaryContainer = Color(0xFF293C58),
-    onSecondaryContainer = Color(0xFFD9E7FF),
-    tertiaryContainer = Color(0xFF174E35),
-    onTertiaryContainer = Color(0xFFDDF3E6),
-    background = Color(0xFF15121B),
-    onBackground = Color(0xFFEAE2F0),
-    surface = Color(0xFF1D1924),
-    onSurface = Color(0xFFEAE2F0),
-    surfaceVariant = Color(0xFF302A3A),
-    onSurfaceVariant = Color(0xFFCEC4D8)
+val LightNextInColors = NextInColors(
+    dark = false,
+    background = Color(0xFFF5F6FA),
+    surface = Color(0xFFFFFFFF),
+    border = Color(0xFFE6E8EE),
+    sheet = Color(0xFFFFFFFF),
+    hairline = Color(0x140F172A),
+    track = Color(0x0F0F172A),
+    ink = Color(0xFF0B0B0F),
+    muted = Color(0xFF5B6170),
+    inverse = Color(0xFF0B0B0F),
+    onInverse = Color(0xFFFFFFFF),
+    primary = Color(0xFF3366FF),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryText = Color(0xFF2A55E5),
+    primarySoft = Color(0x1F3366FF),
+    success = Color(0xFF22C55E),
+    onSuccess = Color(0xFF052E14),
+    successText = Color(0xFF15803D),
+    successSoft = Color(0x2422C55E),
+    grace = Color(0xFFFFCC00),
+    onGrace = Color(0xFF3D2E00),
+    graceText = Color(0xFF8A6A00),
+    graceSoft = Color(0x29FFCC00),
+    danger = Color(0xFFFF3B30),
+    dangerFill = Color(0xFFE02D24),
+    dangerText = Color(0xFFCC2A22),
+    dangerSoft = Color(0x1FFF3B30),
+    accentText = Color(0xFF7C3AED),
+    accentSoft = Color(0x24A855F7),
+    glass = Color(0xF7FFFFFF),
+    photo = Color(0xFFE3E7EE),
+    inputBorder = Color(0xFFC9CDD6),
+    scrim = Color(0x730B0B0F)
 )
+
+val DarkNextInColors = NextInColors(
+    dark = true,
+    background = Color(0xFF0B0C10),
+    surface = Color(0xFF16181D),
+    border = Color(0xFF24262D),
+    sheet = Color(0xFF141416),
+    hairline = Color(0x14FFFFFF),
+    track = Color(0x14FFFFFF),
+    ink = Color(0xFFF5F5F7),
+    muted = Color(0xFFA1A1AA),
+    inverse = Color(0xFFF5F5F7),
+    onInverse = Color(0xFF0A0A0B),
+    primary = Color(0xFF3366FF),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryText = Color(0xFF7BA0FF),
+    primarySoft = Color(0x383366FF),
+    success = Color(0xFF30D158),
+    onSuccess = Color(0xFF052E14),
+    successText = Color(0xFF4ADE80),
+    successSoft = Color(0x2922C55E),
+    grace = Color(0xFFFFD60A),
+    onGrace = Color(0xFF3D2E00),
+    graceText = Color(0xFFFFD60A),
+    graceSoft = Color(0x29FFCC00),
+    danger = Color(0xFFFF453A),
+    dangerFill = Color(0xFFE02D24),
+    dangerText = Color(0xFFFF7A70),
+    dangerSoft = Color(0x29FF3B30),
+    accentText = Color(0xFFD09AF7),
+    accentSoft = Color(0x2EA855F7),
+    glass = Color(0xFA22242A),
+    photo = Color(0xFF1F2229),
+    inputBorder = Color(0xFF3A3D45),
+    scrim = Color(0x99000000)
+)
+
+val LocalNextInColors = staticCompositionLocalOf { LightNextInColors }
+
+object NextIn {
+    val colors: NextInColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalNextInColors.current
+}
+
+@OptIn(ExperimentalTextApi::class)
+private fun variable(resource: Int, weight: Int) = Font(
+    resource,
+    weight = FontWeight(weight),
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight))
+)
+
+val Display = FontFamily(
+    variable(R.font.space_grotesk, 500),
+    variable(R.font.space_grotesk, 600),
+    variable(R.font.space_grotesk, 700)
+)
+
+val Sans = FontFamily(
+    variable(R.font.inter, 400),
+    variable(R.font.inter, 500),
+    variable(R.font.inter, 600),
+    variable(R.font.inter, 700)
+)
+
+private fun sansTypography(): Typography {
+    val base = Typography()
+    return Typography(
+        displayLarge = base.displayLarge.copy(fontFamily = Display),
+        displayMedium = base.displayMedium.copy(fontFamily = Display),
+        displaySmall = base.displaySmall.copy(fontFamily = Display),
+        headlineLarge = base.headlineLarge.copy(fontFamily = Display),
+        headlineMedium = base.headlineMedium.copy(fontFamily = Display),
+        headlineSmall = base.headlineSmall.copy(fontFamily = Display),
+        titleLarge = base.titleLarge.copy(fontFamily = Display),
+        titleMedium = base.titleMedium.copy(fontFamily = Sans),
+        titleSmall = base.titleSmall.copy(fontFamily = Sans),
+        bodyLarge = base.bodyLarge.copy(fontFamily = Sans),
+        bodyMedium = base.bodyMedium.copy(fontFamily = Sans),
+        bodySmall = base.bodySmall.copy(fontFamily = Sans),
+        labelLarge = base.labelLarge.copy(fontFamily = Sans),
+        labelMedium = base.labelMedium.copy(fontFamily = Sans),
+        labelSmall = base.labelSmall.copy(fontFamily = Sans)
+    )
+}
+
+val DisplayXL = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 88.sp, lineHeight = 88.sp, letterSpacing = (-0.04).em)
+val DisplayL = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 56.sp, lineHeight = 58.sp, letterSpacing = (-0.03).em)
+val Headline = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 34.sp, letterSpacing = (-0.03).em)
+val TitleL = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.02).em)
+val TitleText = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 22.sp)
+val BodyL = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 24.sp)
+val Body = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 22.sp)
+val Label = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 18.sp)
+val Overline = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.08.em)
 
 private val NextInShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp)
 )
 
-@Composable
-fun NextInTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) {
-            DarkColors
-        } else {
-            LightColors
-        },
-        typography = Typography(),
-        shapes = NextInShapes,
-        content = content
+private fun scheme(c: NextInColors) = if (c.dark) {
+    darkColorScheme(
+        primary = c.primary, onPrimary = c.onPrimary,
+        primaryContainer = c.primarySoft, onPrimaryContainer = c.primaryText,
+        secondary = c.primaryText, onSecondary = c.onPrimary,
+        background = c.background, onBackground = c.ink,
+        surface = c.surface, onSurface = c.ink,
+        surfaceVariant = c.track, onSurfaceVariant = c.muted,
+        surfaceContainer = c.surface, surfaceContainerHigh = c.sheet, surfaceContainerLow = c.surface,
+        outline = c.inputBorder, outlineVariant = c.border,
+        error = c.dangerText, onError = Color.White,
+        errorContainer = c.dangerSoft, onErrorContainer = c.dangerText
     )
+} else {
+    lightColorScheme(
+        primary = c.primary, onPrimary = c.onPrimary,
+        primaryContainer = c.primarySoft, onPrimaryContainer = c.primaryText,
+        secondary = c.primaryText, onSecondary = c.onPrimary,
+        background = c.background, onBackground = c.ink,
+        surface = c.surface, onSurface = c.ink,
+        surfaceVariant = c.track, onSurfaceVariant = c.muted,
+        surfaceContainer = c.surface, surfaceContainerHigh = c.sheet, surfaceContainerLow = c.surface,
+        outline = c.inputBorder, outlineVariant = c.border,
+        error = c.dangerText, onError = Color.White,
+        errorContainer = c.dangerSoft, onErrorContainer = c.dangerText
+    )
+}
+
+@Composable
+fun NextInTheme(themeMode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -> Unit) {
+    val dark = when (themeMode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+    val colors = if (dark) DarkNextInColors else LightNextInColors
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as? Activity)?.window ?: return@SideEffect
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !dark
+            controller.isAppearanceLightNavigationBars = !dark
+        }
+    }
+    CompositionLocalProvider(LocalNextInColors provides colors) {
+        MaterialTheme(
+            colorScheme = scheme(colors),
+            typography = sansTypography(),
+            shapes = NextInShapes,
+            content = content
+        )
+    }
 }

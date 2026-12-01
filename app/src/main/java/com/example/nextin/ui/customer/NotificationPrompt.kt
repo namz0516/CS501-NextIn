@@ -7,30 +7,37 @@ import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.core.app.ActivityCompat
 import com.example.nextin.notifications.AlertPreferences
 import com.example.nextin.notifications.QueueNotifier
+import com.example.nextin.ui.components.NIcon
+import com.example.nextin.ui.components.QuietButton
+import com.example.nextin.ui.components.TonalButton
+import com.example.nextin.ui.theme.Label
+import com.example.nextin.ui.theme.NextIn
+import com.example.nextin.ui.theme.NextInIcons
+import com.example.nextin.ui.theme.TitleText
 
 @Composable
 fun NotificationPrompt(entryId: String, modifier: Modifier = Modifier) {
@@ -60,48 +67,57 @@ fun NotificationPrompt(entryId: String, modifier: Modifier = Modifier) {
     val openSettings = !QueueNotifier.needsRuntimePermission() || blocked ||
             QueueNotifier.permissionGranted(context)
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = "Get an alert when it's your turn",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSecondaryContainer
-            )
-            Text(
-                text = "We'll notify you when staff calls you and before your grace period ends. This is optional.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = {
-                    if (openSettings) {
-                        context.startActivity(
-                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        )
-                    } else {
-                        launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                }) {
-                    Text(if (openSettings) "Open settings" else "Turn on notifications")
-                }
-                TextButton(onClick = {
-                    preferences.dismissPrompt(entryId)
-                    dismissed = true
-                }) {
-                    Text("Not now")
-                }
+    PromptCard(
+        icon = NextInIcons.Bell,
+        title = "Get an alert when it's your turn",
+        body = "We'll notify you when you're called and before your check-in time ends.",
+        action = if (openSettings) "Open settings" else "Turn on",
+        onAction = {
+            if (openSettings) {
+                context.startActivity(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            } else {
+                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
+        },
+        onDismiss = {
+            preferences.dismissPrompt(entryId)
+            dismissed = true
+        },
+        modifier = modifier
+    )
+}
+
+@Composable
+internal fun PromptCard(
+    icon: ImageVector,
+    title: String,
+    body: String,
+    action: String,
+    onAction: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val c = NextIn.colors
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(c.primarySoft)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            NIcon(icon, c.primaryText, 20.dp)
+            Text(title, style = TitleText.copy(fontSize = 15.sp), color = c.ink)
+        }
+        Text(body, style = Label, color = c.muted)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TonalButton(action, onAction, container = c.primary, content = c.onPrimary, height = 40.dp)
+            QuietButton("Not now", c.muted, onDismiss)
         }
     }
 }

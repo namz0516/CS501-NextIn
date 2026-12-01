@@ -10,6 +10,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
+import com.example.nextin.ui.components.PrimaryButton
+import com.example.nextin.ui.components.QuietButton
+import com.example.nextin.ui.components.tableName
+import com.example.nextin.domain.queue.QueuePolicy
+import com.example.nextin.ui.theme.Body
+import com.example.nextin.ui.theme.NextIn
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
@@ -20,7 +29,8 @@ import com.example.nextin.ui.staff.StaffDashboardScreen
 
 fun NavGraphBuilder.staffNavGraph(
     navController: NavHostController,
-    queueViewModel: QueueViewModel
+    queueViewModel: QueueViewModel,
+    onMessage: (String) -> Unit
 ) {
     composable(Routes.STAFF) {
         val staffAuth: StaffAuthViewModel = viewModel()
@@ -63,11 +73,17 @@ fun NavGraphBuilder.staffNavGraph(
 
         val staffReady by queueViewModel.staffReady.collectAsStateWithLifecycle()
         if (!staffReady) {
-            Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("Connecting to your business…")
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                Button(onClick = { businessId?.let { queueViewModel.startStaff(it) } }) { Text("Retry") }
-                TextButton(onClick = exitStaff) { Text("Back") }
+            val c = NextIn.colors
+            Column(
+                Modifier.fillMaxSize().background(c.background).padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (error == null) CircularProgressIndicator(color = c.primary)
+                Text("Connecting to your business…", style = Body, color = c.muted)
+                error?.let { Text(it, style = Body, color = c.dangerText, textAlign = TextAlign.Center) }
+                if (error != null) PrimaryButton("Try again", { businessId?.let { queueViewModel.startStaff(it) } }, Modifier.widthIn(max = 240.dp))
+                QuietButton("Back", c.muted, exitStaff)
             }
             return@composable
         }
@@ -83,9 +99,24 @@ fun NavGraphBuilder.staffNavGraph(
             onKeep = { id, entry -> queueViewModel.keepExpired(id, entry) },
             onSettings = { id, settings, done -> queueViewModel.updateSettings(id, settings, done) },
             onAddWalkIn = { id, name, size, done -> queueViewModel.addWalkIn(id, name, size, done) },
-            onCall = { id, table, entry -> queueViewModel.callParty(id, table, entry) },
-            onSeat = { id, entry -> queueViewModel.seat(id, entry) },
-            onRemove = { id, entry -> queueViewModel.remove(id, entry) },
+            onCall = { id, table, entry ->
+                val business = snapshot.businesses.firstOrNull { it.id == id }
+                val party = snapshot.entries.firstOrNull { it.id == entry }
+                    ?: business?.let { QueuePolicy.suggest(it, snapshot.entries, table) }
+                queueViewModel.callParty(id, table, entry) {
+                    onMessage(
+                        listOfNotNull(party?.name ?: "Party", "called", table?.let { "to ${tableName(it)}" }).joinToString(" ")
+                    )
+                }
+            },
+            onSeat = { id, entry ->
+                val name = snapshot.entries.firstOrNull { it.id == entry }?.name ?: "Party"
+                queueViewModel.seat(id, entry) { onMessage("$name seated") }
+            },
+            onRemove = { id, entry ->
+                val name = snapshot.entries.firstOrNull { it.id == entry }?.name ?: "Party"
+                queueViewModel.remove(id, entry) { onMessage("$name removed from the queue") }
+            },
             onRelease = { id, table -> queueViewModel.releaseTable(id, table) },
             onQueueOpen = { id, open -> queueViewModel.setQueueOpen(id, open) },
             onClearError = { queueViewModel.clearError() },

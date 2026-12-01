@@ -1,321 +1,345 @@
 package com.example.nextin.ui.customer
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.nextin.data.model.Business
 import com.example.nextin.data.model.BusinessType
 import com.example.nextin.data.model.QueueEntry
 import com.example.nextin.data.model.QueueStatus
 import com.example.nextin.domain.queue.QueuePolicy
+import com.example.nextin.ui.components.Chip
+import com.example.nextin.ui.components.CircleButton
+import com.example.nextin.ui.components.Hairline
+import com.example.nextin.ui.components.Monogram
+import com.example.nextin.ui.components.NIcon
+import com.example.nextin.ui.components.Panel
+import com.example.nextin.ui.components.Pill
+import com.example.nextin.ui.components.ProgressRing
+import com.example.nextin.ui.components.Skeleton
+import com.example.nextin.ui.components.isDemo
+import com.example.nextin.ui.components.ordinal
+import com.example.nextin.ui.components.tintFor
+import com.example.nextin.ui.components.typeLabel
+import com.example.nextin.ui.components.typeIcon
+import com.example.nextin.ui.components.TypeTile
+import com.example.nextin.ui.components.waitingText
+import com.example.nextin.ui.components.waitText
+import com.example.nextin.ui.components.waitTint
+import com.example.nextin.ui.theme.Headline
+import com.example.nextin.ui.theme.Label
+import com.example.nextin.ui.theme.NextIn
+import com.example.nextin.ui.theme.NextInIcons
+import com.example.nextin.ui.theme.Overline
+import com.example.nextin.ui.theme.TitleL
+import com.example.nextin.ui.theme.TitleText
+import java.time.LocalTime
 
-@OptIn(ExperimentalMaterial3Api::class)
+private enum class Filter(val label: String) { ALL("All"), RESTAURANTS("Restaurants"), SALONS("Salons"), SHORT("Short wait") }
+
 @Composable
 fun CustomerHomeScreen(
     businesses: List<Business>,
     entries: List<QueueEntry>,
+    activeEntry: QueueEntry?,
+    activePosition: Int?,
+    activeWaitMinutes: Int?,
     onBusinessClick: (String) -> Unit,
     onMyQueue: () -> Unit,
-    onNearbyRestaurants: () -> Unit,
-    onBack: () -> Unit,
+    onScanQr: () -> Unit,
+    onProfile: () -> Unit,
+    profileInitial: String,
     connected: Boolean = true
 ) {
-    val visibleBusinesses = businesses
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "NextIn",
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                },
-                navigationIcon = {
-                    TextButton(onClick = onBack) {
-                        Text("Back")
-                    }
-                },
-                actions = {
-                    TextButton(onClick = onMyQueue) {
-                        Text("My queue")
-                    }
-                }
-            )
+    val c = NextIn.colors
+    var query by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf(Filter.ALL) }
+    val waits = businesses.associate { it.id to QueuePolicy.estimatedWaitMinutes(it, entries, 1) }
+    val visible = businesses.filter { business ->
+        val matchesQuery = query.isBlank() || business.name.contains(query.trim(), ignoreCase = true)
+        val matchesFilter = when (filter) {
+            Filter.ALL -> true
+            Filter.RESTAURANTS -> business.type == BusinessType.RESTAURANT || business.type == BusinessType.CAFE
+            Filter.SALONS -> business.type == BusinessType.SALON_AND_BEAUTY
+            Filter.SHORT -> business.queueOpen && (waits[business.id] ?: Int.MAX_VALUE) < 15
         }
-    ) { paddingValues ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+        matchesQuery && matchesFilter
+    }
+    val shortest = visible.filter { it.queueOpen }.sortedBy { waits[it.id] ?: Int.MAX_VALUE }.take(5)
+    val greeting = when (LocalTime.now().hour) {
+        in 5..11 -> "Good morning"
+        in 12..16 -> "Good afternoon"
+        in 17..23 -> "Good evening"
+        else -> "Hello"
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().background(c.background),
+        contentPadding = PaddingValues(top = 16.dp, bottom = 120.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        item {
+            Row(
+                Modifier.statusBarsPadding().padding(horizontal = 20.dp).fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        if (connected) java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE, MMMM d", java.util.Locale.US))
+                        else "Offline · showing saved data",
+                        style = Label,
+                        color = c.muted
+                    )
+                    Text(greeting, style = Headline, color = c.ink)
+                }
+                CircleButton(NextInIcons.Qr, "Scan a QR code", onScanQr)
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(c.accentSoft)
+                        .clickable(role = Role.Button, onClick = onProfile)
+                        .semantics { contentDescription = "Profile" },
+                    contentAlignment = Alignment.Center
+                ) { Text(profileInitial, style = TitleText.copy(fontSize = 17.sp), color = c.accentText) }
+            }
+        }
+        item {
+            SearchField(query, { query = it }, Modifier.padding(horizontal = 20.dp))
+        }
+        if (activeEntry != null) {
             item {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "Find your next spot",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = if (connected) "Live queue updates"
-                            else "Connecting • Showing saved data",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = "Explore businesses and check the queue before joining.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                LiveCard(activeEntry, businesses.firstOrNull { it.id == activeEntry.businessId }, activePosition, activeWaitMinutes, onMyQueue)
+            }
+        }
+        item {
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Filter.entries.forEach { option ->
+                    Chip(option.label, filter == option, { filter = option })
                 }
             }
-
-            item {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = "Less waiting. More freedom.",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Text(
-                            text = "Join a queue and follow your progress here.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
-            }
-
-            item {
-                OutlinedButton(onClick = onNearbyRestaurants, modifier = Modifier.fillMaxWidth()) {
-                    Text("Explore places nearby")
-                }
-            }
-
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Browse businesses",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = "${visibleBusinesses.size} businesses",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            if (visibleBusinesses.isEmpty()) {
-                item {
-                    Text("Find nearby places to open a NextIn demo queue.")
-                }
-            }
-
-            items(
-                items = visibleBusinesses,
-                key = { it.id }
-            ) { business ->
-                val waitingCount = entries.count {
-                    it.businessId == business.id &&
-                            it.status == QueueStatus.WAITING
-                }
-
-                BusinessListItem(
-                    business = business,
-                    waitingCount = waitingCount,
-                    waitMinutes = QueuePolicy.estimatedWaitMinutes(
-                        business,
-                        entries,
-                        1
-                    ),
-                    onClick = { onBusinessClick(business.id) }
-                )
-            }
-
+        }
+        if (businesses.isEmpty()) {
+            item { LoadingCards() }
+        } else if (visible.isEmpty()) {
             item {
                 Text(
-                    text = "Nearby demo queues are simulated and do not represent actual business wait times.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    "No places match. Try another name or filter.",
+                    style = Label,
+                    color = c.muted,
+                    modifier = Modifier.padding(horizontal = 20.dp)
                 )
+            }
+        } else {
+            if (shortest.size >= 2) {
+                item {
+                    Text("Shortest waits", style = TitleL, color = c.ink, modifier = Modifier.padding(horizontal = 20.dp))
+                }
+                item {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(shortest, key = { it.id }) { business ->
+                            PlaceCard(business, entries, waits[business.id]) { onBusinessClick(business.id) }
+                        }
+                    }
+                }
+            }
+            item {
+                Text("All places", style = TitleL, color = c.ink, modifier = Modifier.padding(horizontal = 20.dp))
+            }
+            item {
+                Panel(Modifier.padding(horizontal = 20.dp)) {
+                    visible.forEachIndexed { index, business ->
+                        if (index > 0) Hairline()
+                        PlaceRow(business, entries, waits[business.id]) { onBusinessClick(business.id) }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun BusinessListItem(
-    business: Business,
-    waitingCount: Int,
-    waitMinutes: Int?,
-    onClick: () -> Unit
-) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
-        )
+private fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier) {
+    val c = NextIn.colors
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(50.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(c.surface)
+            .border(1.dp, c.border, RoundedCornerShape(16.dp))
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
+        NIcon(NextInIcons.Search, c.muted, 20.dp)
+        Box(Modifier.weight(1f)) {
+            if (value.isEmpty()) Text("Search restaurants and salons", style = TextStyle(fontFamily = com.example.nextin.ui.theme.Sans, fontSize = 15.sp), color = c.muted)
+            BasicTextField(
+                value = value,
+                onValueChange = onChange,
+                singleLine = true,
+                textStyle = TextStyle(fontFamily = com.example.nextin.ui.theme.Sans, fontSize = 15.sp, color = c.ink),
+                cursorBrush = SolidColor(c.primary),
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Search places" }
+            )
+        }
+    }
+}
+
+@Composable
+private fun LiveCard(entry: QueueEntry, business: Business?, position: Int?, waitMinutes: Int?, onClick: () -> Unit) {
+    val c = NextIn.colors
+    val called = entry.status == QueueStatus.CALLED
+    val ended = entry.status == QueueStatus.EXPIRED
+    val container = when {
+        called -> c.success
+        ended -> c.dangerFill
+        else -> c.primary
+    }
+    val content = if (called) c.onSuccess else Color.White
+    Row(
+        modifier = Modifier
+            .padding(horizontal = 20.dp)
+            .fillMaxWidth()
+            .shadow(14.dp, RoundedCornerShape(22.dp), ambientColor = container, spotColor = container)
+            .clip(RoundedCornerShape(22.dp))
+            .background(container)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        if (called) {
+            Box(
+                Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(c.onSuccess),
+                contentAlignment = Alignment.Center
+            ) { NIcon(NextInIcons.Check, c.success, 26.dp) }
+        } else if (ended) {
+            Box(
+                Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center
+            ) { NIcon(NextInIcons.Clock, Color.White, 26.dp) }
+        } else {
+            val ahead = (position ?: 1) - 1
+            ProgressRing(
+                progress = 1f / (ahead + 1).coerceAtLeast(1),
+                color = Color.White,
+                track = Color.White.copy(alpha = 0.25f),
+                size = 52.dp,
+                stroke = 5.dp
+            ) { Text(position?.let { ordinal(it) } ?: "–", style = TitleText.copy(fontSize = 16.sp), color = Color.White) }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                when (entry.status) {
+                    QueueStatus.CALLED -> "IT'S YOUR TURN"
+                    QueueStatus.EXPIRED -> "CHECK-IN TIME ENDED"
+                    else -> "IN QUEUE"
+                },
+                style = Overline,
+                color = content
+            )
+            Text(
+                business?.name.orEmpty() + if (entry.status == QueueStatus.WAITING && waitMinutes != null && waitMinutes > 0) " · $waitMinutes min" else "",
+                style = TitleText,
+                color = content
+            )
+        }
+        NIcon(NextInIcons.Chevron, content, 20.dp)
+    }
+}
+
+@Composable
+private fun PlaceCard(business: Business, entries: List<QueueEntry>, waitMinutes: Int?, onClick: () -> Unit) {
+    val c = NextIn.colors
+    val tint = tintFor(business.id)
+    val pill = waitTint(waitMinutes, business.queueOpen)
+    val waiting = entries.count { it.businessId == business.id && it.status == QueueStatus.WAITING }
+    Panel(Modifier.width(210.dp), onClick = onClick) {
+        Box(Modifier.fillMaxWidth().height(110.dp).background(tint.container)) {
+            Box(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
+                NIcon(typeIcon(business.type), tint.content, 36.dp)
+            }
+            Pill(waitText(waitMinutes, business.queueOpen), pill.container, pill.content, Modifier.align(Alignment.TopEnd).padding(10.dp))
+        }
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(business.name, style = TitleText.copy(fontSize = 15.sp), color = c.ink, maxLines = 1)
+            Text("${typeLabel(business)} · ${waitingText(waiting)}", style = Label, color = c.muted, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun PlaceRow(business: Business, entries: List<QueueEntry>, waitMinutes: Int?, onClick: () -> Unit) {
+    val c = NextIn.colors
+    val tint = tintFor(business.id)
+    val pill = waitTint(waitMinutes, business.queueOpen)
+    val waiting = entries.count { it.businessId == business.id && it.status == QueueStatus.WAITING }
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        TypeTile(business.type, tint.container, tint.content, 44.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(business.name, style = TitleText.copy(fontSize = 15.sp), color = c.ink, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                if (isDemo(business)) Pill("Demo", c.track, c.muted)
+            }
+            Text("${typeLabel(business)} · ${waitingText(waiting)}", style = Label, color = c.muted, maxLines = 1)
+        }
+        Pill(waitText(waitMinutes, business.queueOpen), pill.container, pill.content)
+    }
+}
+
+@Composable
+private fun LoadingCards() {
+    val c = NextIn.colors
+    Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Skeleton(Modifier.width(150.dp).height(22.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            repeat(2) {
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(c.surface).border(1.dp, c.border, RoundedCornerShape(24.dp))
                 ) {
-                    Box(
-                        modifier = Modifier.size(48.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = business.name.take(1).uppercase(),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
+                    Skeleton(Modifier.fillMaxWidth().height(110.dp), 0.dp)
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Skeleton(Modifier.width(110.dp).height(14.dp))
+                        Skeleton(Modifier.width(70.dp).height(12.dp))
                     }
                 }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = if (business.id.startsWith("google-demo:"))
-                            "${business.name} (Demo)"
-                        else business.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = when (business.type) {
-                            BusinessType.RESTAURANT -> business.cuisine ?: "Restaurant"
-                            BusinessType.CAFE -> "Cafe"
-                            BusinessType.CINEMA -> "Cinema"
-                            BusinessType.SHOP -> "Shop"
-                            BusinessType.TOURS_AND_ATTRACTIONS -> "Tours & Attractions"
-                            BusinessType.SALON_AND_BEAUTY -> "Salon & Beauty"
-                            BusinessType.OTHER -> "Other Business"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = if (business.queueOpen) {
-                        MaterialTheme.colorScheme.tertiaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    }
-                ) {
-                    Text(
-                        text = if (business.queueOpen) "OPEN" else "CLOSED",
-                        modifier = Modifier.padding(
-                            horizontal = 8.dp,
-                            vertical = 6.dp
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (business.queueOpen) {
-                            MaterialTheme.colorScheme.onTertiaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                    )
-                }
             }
-
-            Text(
-                text = business.address,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "$waitingCount waiting",
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    Text(
-                        text = if (business.queueOpen) {
-                            "Estimated wait for 1 person"
-                        } else {
-                            "Not accepting new entries"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Text(
-                    text = if (!business.queueOpen) {
-                        "Closed"
-                    } else {
-                        waitMinutes?.let { "~$it min" } ?: "Unavailable"
-                    },
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            Text(
-                text = "View business →",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
         }
     }
 }

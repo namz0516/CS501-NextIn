@@ -1,198 +1,210 @@
 package com.example.nextin.ui.customer
 
+import android.content.Intent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.nextin.data.model.Business
-import com.example.nextin.data.model.BusinessType
+import com.example.nextin.ui.components.CircleButton
+import com.example.nextin.ui.components.EmptyState
+import com.example.nextin.ui.components.Hairline
+import com.example.nextin.ui.components.NIcon
+import com.example.nextin.ui.components.OverlineText
+import com.example.nextin.ui.components.Panel
+import com.example.nextin.ui.components.Pill
+import com.example.nextin.ui.components.PrimaryButton
+import com.example.nextin.ui.components.isDemo
+import com.example.nextin.ui.components.typeIcon
+import com.example.nextin.ui.components.waitingText
+import com.example.nextin.ui.components.minutes
+import com.example.nextin.ui.components.ordinal
+import com.example.nextin.ui.components.tintFor
+import com.example.nextin.ui.components.typeLabel
+import com.example.nextin.ui.theme.Body
+import com.example.nextin.ui.theme.Headline
+import com.example.nextin.ui.theme.Label
+import com.example.nextin.ui.theme.NextIn
+import com.example.nextin.ui.theme.NextInIcons
+import com.example.nextin.ui.theme.TitleL
+import com.example.nextin.ui.theme.TitleText
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BusinessDetailsScreen(
     business: Business?,
     estimatedWaitMinutes: Int?,
+    waitingCount: Int,
     onJoin: () -> Unit,
     onBack: () -> Unit
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Business details") },
-                navigationIcon = {
-                    TextButton(onClick = onBack) {
-                        Text("Back")
-                    }
-                }
-            )
+    val c = NextIn.colors
+    val context = LocalContext.current
+    if (business == null) {
+        Column(Modifier.fillMaxSize().background(c.background).systemBarsPadding().padding(20.dp)) {
+            CircleButton(NextInIcons.Back, "Back", onBack)
+            EmptyState(NextInIcons.NoResults, "Business not found", "Go back and choose another place.", Modifier.padding(top = 80.dp))
         }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
-        ) {
-            if (business == null) {
-                Text(
-                    text = "Business not found",
-                    style = MaterialTheme.typography.headlineSmall
-                )
-                Text("Go back and select another business.")
-            } else {
-                if (business.id.startsWith("google-demo:")) {
-                    Text("DEMO ONLY: This queue is simulated in NextIn, not managed by the restaurant.", color = MaterialTheme.colorScheme.error)
-                }
+        return
+    }
+    val tint = tintFor(business.id)
 
-                Text(
-                    text = business.name,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Text(
-                    text = when (business.type) {
-                        BusinessType.RESTAURANT -> business.cuisine ?: "Restaurant"
-                        BusinessType.CAFE -> "Cafe"
-                        BusinessType.CINEMA -> "Cinema"
-                        BusinessType.SHOP -> "Shop"
-                        BusinessType.TOURS_AND_ATTRACTIONS -> "Tours & Attractions"
-                        BusinessType.SALON_AND_BEAUTY -> "Salon & Beauty"
-                        BusinessType.OTHER -> "Other Business"
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor =
-                            MaterialTheme.colorScheme.primaryContainer
-                    )
+    Box(Modifier.fillMaxSize().background(c.background)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Box(Modifier.fillMaxWidth().height(270.dp).background(tint.container), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.padding(bottom = 20.dp).size(88.dp).clip(RoundedCornerShape(28.dp)).background(c.surface),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = if (business.queueOpen) {
-                                "QUEUE OPEN"
-                            } else {
-                                "QUEUE CLOSED"
-                            },
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-
-                        Text(
-                            text = if (!business.queueOpen) {
-                                "Check back later"
-                            } else {
-                                estimatedWaitMinutes?.let { "~$it min" }
-                                    ?: "Wait unavailable"
-                            },
-                            style = MaterialTheme.typography.headlineLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-
-                        Text(
-                            text = if (business.queueOpen) {
-                                "Estimated wait for 1 person. Your wait may vary with party size and queue changes."
-                            } else {
-                                "This business is not accepting new queue entries."
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
+                    NIcon(typeIcon(business.type), tint.content, 40.dp)
+                }
+            }
+            Column(
+                Modifier
+                    .offset(y = (-30).dp)
+                    .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
+                    .background(c.background)
+                    .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 140.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (business.queueOpen) Pill("Queue open", c.successSoft, c.successText, dot = c.success)
+                        else Pill("Queue closed", c.track, c.muted)
+                        Pill(typeLabel(business), c.track, c.muted)
+                        if (isDemo(business)) Pill("Demo", c.graceSoft, c.graceText)
+                    }
+                    Text(business.name, style = Headline.copy(fontSize = 32.sp), color = c.ink)
+                    Text(business.address, style = Label, color = c.muted)
+                }
+                Panel(padding = 18.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { OverlineText("Live queue") }
+                        Text(waitingText(waitingCount), style = Label, color = c.muted)
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    QueueDots(waitingCount, business.queueOpen)
+                }
+                Panel {
+                    InfoRow(NextInIcons.Bell, c.primarySoft, c.primaryText, "We'll notify you when it's your turn.")
+                    Hairline()
+                    InfoRow(NextInIcons.Clock, c.graceSoft, c.graceText, "You'll have ${minutes(business.settings.gracePeriodMinutes)} to check in.")
+                }
+                if (business.description.isNotBlank()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("About", style = TitleL.copy(fontSize = 18.sp), color = c.ink)
+                        Text(business.description, style = Body, color = c.muted)
                     }
                 }
-
-                DetailsSection(
-                    title = "Location",
-                    body = business.address
-                )
-
-                DetailsSection(
-                    title = "About this business",
-                    body = business.description
-                )
-
-                if (business.type == BusinessType.RESTAURANT) {
-                    DetailsSection(
-                        title = "Bringing a group?",
-                        body = "Choose a party size from 1 to " +
-                                "${business.settings.maxPartySize} on the next screen."
-                    )
-                } else {
-                    DetailsSection(
-                        title = "Individual service",
-                        body = "Each queue entry is for one customer."
-                    )
+                if (isDemo(business)) {
+                    Text("Demo queue in NextIn. It is not managed by this business.", style = Label, color = c.muted)
                 }
+            }
+        }
 
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
+        Row(
+            Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            CircleButton(NextInIcons.Back, "Back", onBack, container = c.glass, bordered = false)
+            CircleButton(NextInIcons.Share, "Share", {
+                val link = "nextin://join/${business.id}"
+                val send = Intent(Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, "Join the queue at ${business.name}: $link")
+                context.startActivity(Intent.createChooser(send, "Share"))
+            }, container = c.glass, bordered = false)
+        }
 
-                DetailsSection(
-                    title = "How it works",
-                    body = "Join the queue, follow your position in My queue, " +
-                            "and confirm your arrival when staff calls you."
-                )
-
-                Button(
-                    onClick = onJoin,
-                    enabled = business.queueOpen,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                ) {
+        Surface(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(16.dp)
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(26.dp),
+            color = c.glass,
+            shadowElevation = 10.dp
+        ) {
+            Row(Modifier.padding(start = 20.dp, end = 10.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
                     Text(
-                        text = if (business.queueOpen) {
-                            "Join queue"
-                        } else {
-                            "Queue closed"
+                        when {
+                            !business.queueOpen -> "Queue closed"
+                            estimatedWaitMinutes == null -> "Wait unavailable"
+                            estimatedWaitMinutes == 0 -> "No wait"
+                            else -> "$estimatedWaitMinutes min wait"
                         },
-                        style = MaterialTheme.typography.labelLarge
+                        style = TitleL.copy(fontSize = 18.sp),
+                        color = c.ink
+                    )
+                    Text(
+                        if (!business.queueOpen) "Check back later" else if (waitingCount == 0) "You'd be next" else "You'd be ${ordinal(waitingCount + 1)} in line",
+                        style = Label.copy(fontSize = 12.sp),
+                        color = c.muted
                     )
                 }
-
-                Text(
-                    text = "Queue changes require an internet connection.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                PrimaryButton("Join queue", onJoin, Modifier.width(150.dp), enabled = business.queueOpen)
             }
         }
     }
 }
 
 @Composable
-private fun DetailsSection(
-    title: String,
-    body: String
-) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+private fun QueueDots(count: Int, open: Boolean) {
+    val c = NextIn.colors
+    val shown = count.coerceAtMost(6)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.semantics { contentDescription = "$count waiting" }
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = body,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        repeat(shown) { Box(Modifier.size(34.dp).clip(CircleShape).background(c.track)) }
+        if (count > shown) Text("+${count - shown}", style = Label, color = c.muted)
+        if (open) {
+            Box(
+                Modifier
+                    .size(34.dp)
+                    .drawBehind {
+                        drawCircle(
+                            color = c.primary,
+                            radius = size.minDimension / 2 - 2.dp.toPx(),
+                            style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f)))
+                        )
+                    },
+                contentAlignment = Alignment.Center
+            ) { Text("You", style = Label.copy(fontSize = 11.sp), color = c.primaryText) }
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, container: androidx.compose.ui.graphics.Color, content: androidx.compose.ui.graphics.Color, text: String) {
+    val c = NextIn.colors
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(container), contentAlignment = Alignment.Center) {
+            NIcon(icon, content, 20.dp)
+        }
+        Text(text, style = TitleText.copy(fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = c.ink)
     }
 }
