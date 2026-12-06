@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +13,9 @@ import androidx.compose.ui.Modifier
 import com.example.nextin.navigation.AppNavigation
 import com.example.nextin.notifications.QueueNotifier
 import com.example.nextin.ui.theme.NextInTheme
+import com.example.nextin.ui.theme.ThemeSettings
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import com.google.android.libraries.places.api.Places
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
@@ -83,6 +87,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
         receiveJoinLink(intent)
@@ -100,8 +105,10 @@ class MainActivity : ComponentActivity() {
             )
         }
 
+        val themeSettings = ThemeSettings.get(this)
         setContent {
-            NextInTheme {
+            val themeMode by themeSettings.mode.collectAsState()
+            NextInTheme(themeMode) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     AppNavigation(
                         openMyQueue = openMyQueue.value,

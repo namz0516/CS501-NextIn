@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.example.nextin.data.model.QueueSnapshot
 import com.example.nextin.data.model.QueueStatus
+import com.example.nextin.domain.queue.QueuePolicy
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.wearable.DataItem
 import com.google.android.gms.wearable.PutDataMapRequest
@@ -15,7 +16,7 @@ class PhoneQueueSync(context: Context) {
     private var lastPayload: String? = null
 
     //look through all entries and display the active or expired status one
-    fun publish(snapshot: QueueSnapshot, customerUid: String): Task<DataItem>? {
+    fun publish(snapshot: QueueSnapshot, customerUid: String, serverOffsetMillis: Long = 0L): Task<DataItem>? {
         val entry = snapshot.entries.firstOrNull {
             it.customerUid == customerUid && it.status in setOf(
                 QueueStatus.WAITING, QueueStatus.CALLED, QueueStatus.EXPIRED
@@ -30,7 +31,14 @@ class PhoneQueueSync(context: Context) {
         }
         val status = entry?.status?.name ?: "NONE"
         val name = business?.name ?: ""
-        val payload = "$status|$name|$ahead|${entry?.id.orEmpty()}"
+        val waitMinutes = if (entry != null && business != null && entry.status == QueueStatus.WAITING) {
+            QueuePolicy.estimatedWaitMinutes(business, snapshot.entries, entry.partySize, entry.id) ?: -1
+        } else -1
+        val deadline = if (entry?.calledAtMillis != null && business != null) {
+            entry.calledAtMillis + business.settings.gracePeriodMinutes * 60_000L - serverOffsetMillis
+        } else 0L
+        val confirmed = entry?.confirmedArrival == true
+        val payload = "$status|$name|$ahead|${entry?.id.orEmpty()}|$waitMinutes|${deadline / 1000}|$confirmed"
         if (payload == lastPayload) return null
         lastPayload = payload
 
@@ -41,6 +49,11 @@ class PhoneQueueSync(context: Context) {
             dataMap.putInt("ahead", ahead)
             dataMap.putLong("updatedAt", System.currentTimeMillis())
             dataMap.putString("entryId", entry?.id.orEmpty())
+            dataMap.putInt("waitMinutes", waitMinutes)
+            dataMap.putLong("deadline", deadline)
+            dataMap.putLong("remaining", if (deadline > 0L) (deadline - System.currentTimeMillis()).coerceAtLeast(0L) else 0L)
+            dataMap.putBoolean("confirmed", confirmed)
+            dataMap.putInt("graceMinutes", business?.settings?.gracePeriodMinutes ?: 0)
         }.asPutDataRequest().setUrgent()
         return client.putDataItem(request).addOnFailureListener { error ->
             lastPayload = null //to avoid repeatedly sending identical info

@@ -34,13 +34,13 @@ class QueueNotifier(context: Context) {
 
         val (title, text) = when (alert) {
             is QueueAlert.Called -> "It's your turn at ${alert.businessName}" to
-                    "Confirm your arrival within ${alert.graceMinutes} ${if (alert.graceMinutes == 1) "minute" else "minutes"}."
-            is QueueAlert.Reminder -> "${alert.secondsLeft} seconds left to confirm" to
-                    "Confirm your arrival at ${alert.businessName} before the grace period ends."
-            is QueueAlert.Expired -> "Grace period ended" to
-                    "Please see staff at ${alert.businessName} about your spot."
+                    "Please check in within ${alert.graceMinutes} ${if (alert.graceMinutes == 1) "minute" else "minutes"}."
+            is QueueAlert.Reminder -> (if (alert.secondsLeft >= 60) "1 minute left" else "${alert.secondsLeft} seconds left") to
+                    "Please check in at ${alert.businessName} before your check-in time ends."
+            is QueueAlert.Expired -> "Check-in time ended" to
+                    "Please talk to the staff at ${alert.businessName} about your spot."
             is QueueAlert.Removed -> "Removed from the queue" to
-                    "Staff at ${alert.businessName} removed your entry."
+                    "The staff at ${alert.businessName} removed your spot."
             is QueueAlert.Clear -> return
         }
 
@@ -67,7 +67,7 @@ class QueueNotifier(context: Context) {
             "Queue updates",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Alerts when it's your turn and when your grace period is ending."
+            description = "Alerts when it's your turn and before your check-in time ends."
         }
         context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
     }

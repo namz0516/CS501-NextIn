@@ -1,152 +1,232 @@
 package com.example.nextin.ui.recommendations
 
-import com.example.nextin.data.places.NearbyRestaurant
 import android.Manifest
 import android.content.pm.PackageManager
 import android.location.Location
-import java.util.Locale
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.nextin.data.places.NearbyRestaurant
+import com.example.nextin.ui.components.Banner
+import com.example.nextin.ui.components.EmptyState
+import com.example.nextin.ui.components.Hairline
+import com.example.nextin.ui.components.NIcon
+import com.example.nextin.ui.components.Panel
+import com.example.nextin.ui.components.PrimaryButton
+import com.example.nextin.ui.components.Segmented
+import com.example.nextin.ui.components.Skeleton
+import com.example.nextin.ui.components.TonalButton
+import com.example.nextin.ui.theme.Body
+import com.example.nextin.ui.theme.Headline
+import com.example.nextin.ui.theme.Label
+import com.example.nextin.ui.theme.NextIn
+import com.example.nextin.ui.theme.NextInIcons
+import com.example.nextin.ui.theme.TitleText
+import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NearbyRestaurantsScreen(
-    onBack: () -> Unit,
     onDemoQueue: (NearbyRestaurant) -> Unit,
     queueBusy: Boolean,
     queueError: String?,
     model: RecommendationsViewModel = viewModel()
 ) {
-    var searchMode by remember { mutableStateOf(false) }
-    var searchQuery by remember { mutableStateOf("") }
+    val c = NextIn.colors
+    var searchMode by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var searched by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val state by model.state.collectAsStateWithLifecycle()
-    //remember denial within this screen so searches don't repeatedly prompt
     var searchPermissionAsked by rememberSaveable { mutableStateOf(false) }
     var searchWithoutLocation by rememberSaveable { mutableStateOf(false) }
-    val searchLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { grants ->
+    val locationPermissions = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    fun permitted() = locationPermissions.any {
+        ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+    }
+    val searchLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         searchPermissionAsked = true
         val granted = grants.values.any { it }
         searchWithoutLocation = !granted
         model.searchAnywhere(searchQuery, useLocation = granted)
     }
-    val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { grants ->
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         if (grants.values.any { it }) model.refresh()
     }
-    fun requestRestaurants() {
-        val permitted = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
-            .any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
-        if (permitted) model.refresh()
-        else launcher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+    fun requestNearby() {
+        searched = true
+        if (permitted()) model.refresh() else launcher.launch(locationPermissions)
     }
-    fun searchRestaurants() {
-        val permitted = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
-            .any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
+    fun search() {
+        searched = true
         when {
-            permitted -> { searchWithoutLocation = false; model.searchAnywhere(searchQuery, useLocation = true) }
+            permitted() -> { searchWithoutLocation = false; model.searchAnywhere(searchQuery, useLocation = true) }
             searchPermissionAsked -> { searchWithoutLocation = true; model.searchAnywhere(searchQuery, useLocation = false) }
-            else -> searchLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            else -> searchLauncher.launch(locationPermissions)
         }
     }
-    Scaffold(topBar = { TopAppBar(title = { Text("Find places") }, navigationIcon = {
-        TextButton(onClick = onBack) { Text("Back") }
-    }) }) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().background(c.background),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 120.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            Text("Nearby", style = Headline, color = c.ink, modifier = Modifier.statusBarsPadding())
+        }
+        item {
+            Segmented(
+                options = listOf("Near me", "Anywhere"),
+                selected = if (searchMode) 1 else 0,
+                onSelect = { index ->
+                    searchMode = index == 1
+                    searched = false
+                    model.clearResults()
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        if (searchMode) {
             item {
-                Text("Search for a place")
+                SearchBox(searchQuery, { searchQuery = it }, onSearch = { if (searchQuery.isNotBlank() && !state.loading) search() })
             }
+            if (searchWithoutLocation) item {
+                Text("Location is off, so results are not sorted by distance.", style = Label, color = c.muted)
+            }
+        } else if (state.restaurants.isEmpty() && !state.loading) {
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = !searchMode,
-                        onClick = { searchMode = false; model.clearResults() },
-                        label = { Text("Near me") }
-                    )
-                    FilterChip(
-                        selected = searchMode,
-                        onClick = { searchMode = true; model.clearResults() },
-                        label = { Text("Search anywhere") }
-                    )
+                Panel(padding = 20.dp) {
+                    Text("Find places around you", style = TitleText, color = c.ink)
+                    Spacer(Modifier.height(4.dp))
+                    Text("We use your location to show places close by.", style = Body, color = c.muted)
+                    Spacer(Modifier.height(16.dp))
+                    PrimaryButton("Find places near me", { requestNearby() }, icon = NextInIcons.Navigate)
                 }
             }
-            queueError?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
-                if (searchMode) {
-                    item {
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Restaurant name") },
-                            placeholder = { Text("Ex: Sharetea") },
-                            singleLine = true
-                        )
-                    }
-                    if (searchWithoutLocation) item {
-                        Text("Location unavailable or denied. Search still works but results aren't sorted by distance", style = MaterialTheme.typography.bodySmall)
-                    }
-                    item {
-                        Button(
-                            onClick = { searchRestaurants() },
-                            enabled = !state.loading && searchQuery.isNotBlank()
-                        ) { Text("Search businesses") }
-                    }
-                } else {
-                    item { Button(onClick = { requestRestaurants() }, enabled = !state.loading) {
-                        Text(if (state.restaurants.isEmpty()) "Find places near me" else "Refresh nearby businesses")
-                    } }
-                }
-                if (state.loading) item { CircularProgressIndicator() }
-                state.error?.let { error -> item { Text(error, color = MaterialTheme.colorScheme.error) } }
-                if (!state.loading && state.error == null && state.restaurants.isEmpty() && searchMode) {
-                    item { Text("Enter a search above to find businesses") }
-                }
-                items(state.restaurants, key = { it.id }) { restaurant ->
-                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(restaurant.name, style = MaterialTheme.typography.titleMedium)
-                            Text(restaurant.address, style = MaterialTheme.typography.bodyMedium)
-                            if (state.userLatitude != null && state.userLongitude != null) {
-                                val meters = FloatArray(1)
-                                Location.distanceBetween(
-                                    state.userLatitude!!, state.userLongitude!!,
-                                    restaurant.latitude, restaurant.longitude, meters
-                                )
-                                val distanceLabel = if (meters[0] < 1000f) {
-                                    "${meters[0].toInt()} m away"
-                                } else {
-                                    String.format(Locale.getDefault(), "%.1f km away", meters[0] / 1000f)
-                                }
-                                Text(distanceLabel, style = MaterialTheme.typography.labelMedium)
-                            }
-                            Text("Demo queue only, not the restaurant's actual waitlist", style = MaterialTheme.typography.labelSmall)
-                            Button(onClick = { onDemoQueue(restaurant) }, enabled = !queueBusy) {
-                                Text("Open NextIn demo queue")
-                            }
-                        }
+        }
+        queueError?.let { item { Banner(it, c.dangerSoft, c.dangerText) } }
+        state.error?.let { item { Banner(it, c.dangerSoft, c.dangerText) } }
+        if (state.loading) {
+            item { LoadingRows() }
+        } else if (state.restaurants.isNotEmpty()) {
+            item {
+                Panel {
+                    state.restaurants.forEachIndexed { index, restaurant ->
+                        if (index > 0) Hairline()
+                        ResultRow(restaurant, state.userLatitude, state.userLongitude, queueBusy) { onDemoQueue(restaurant) }
                     }
                 }
-            if (state.restaurants.isNotEmpty()) item {
-                Text("Information provided by Google Places", style = MaterialTheme.typography.labelSmall)
+            }
+            if (!searchMode) item {
+                TonalButton("Refresh", { requestNearby() }, Modifier.fillMaxWidth(), container = c.track, content = c.ink)
+            }
+            item { Text("Demo queues. Place details from Google.", style = Label.copy(fontSize = 12.sp), color = c.muted) }
+        } else if (searched && state.error == null) {
+            item {
+                EmptyState(
+                    NextInIcons.NoResults,
+                    "No places found",
+                    if (searchMode) "Nothing matched \"${searchQuery.trim()}\". Check the spelling and try again." else "No places were found near you.",
+                    Modifier.padding(top = 40.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchBox(value: String, onChange: (String) -> Unit, onSearch: () -> Unit) {
+    val c = NextIn.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(c.surface)
+            .border(1.dp, c.border, RoundedCornerShape(16.dp))
+            .padding(start = 16.dp, end = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        NIcon(NextInIcons.Search, c.muted, 20.dp)
+        Box(Modifier.weight(1f)) {
+            if (value.isEmpty()) Text("Place name, for example Sharetea", style = TextStyle(fontFamily = com.example.nextin.ui.theme.Sans, fontSize = 15.sp), color = c.muted)
+            BasicTextField(
+                value = value,
+                onValueChange = onChange,
+                singleLine = true,
+                textStyle = TextStyle(fontFamily = com.example.nextin.ui.theme.Sans, fontSize = 15.sp, color = c.ink),
+                cursorBrush = SolidColor(c.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Place name" }
+            )
+        }
+        TonalButton("Search", onSearch, height = 40.dp, enabled = value.isNotBlank())
+    }
+}
+
+@Composable
+private fun ResultRow(restaurant: NearbyRestaurant, latitude: Double?, longitude: Double?, busy: Boolean, onOpen: () -> Unit) {
+    val c = NextIn.colors
+    val distance = if (latitude != null && longitude != null) {
+        val meters = FloatArray(1)
+        Location.distanceBetween(latitude, longitude, restaurant.latitude, restaurant.longitude, meters)
+        val miles = meters[0] / 1609.34f
+        String.format(Locale.US, "%.1f mi", miles)
+    } else null
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(c.photo),
+            contentAlignment = Alignment.Center
+        ) { NIcon(NextInIcons.Image, c.muted, 22.dp) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(restaurant.name, style = TitleText.copy(fontSize = 15.sp), color = c.ink, maxLines = 1)
+            Text(listOfNotNull(restaurant.address, distance).joinToString(" · "), style = Label, color = c.muted, maxLines = 2)
+        }
+        TonalButton("Open queue", onOpen, height = 40.dp, enabled = !busy)
+    }
+}
+
+@Composable
+private fun LoadingRows() {
+    val c = NextIn.colors
+    Panel {
+        repeat(3) { index ->
+            if (index > 0) Hairline()
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Skeleton(Modifier.size(52.dp), 16.dp)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Skeleton(Modifier.width(140.dp).height(14.dp))
+                    Skeleton(Modifier.width(90.dp).height(12.dp))
+                }
             }
         }
     }
