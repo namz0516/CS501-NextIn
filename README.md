@@ -105,6 +105,19 @@ Places, QR joining, the Wear OS companion, and queue notifications.
 - Authentication and Firestore use the Firebase Android SDK. [SDK license](https://github.com/firebase/firebase-android-sdk/blob/main/LICENSE)
 - Nearby search uses the Places SDK for Android. [Places SDK policies and attribution](https://developers.google.com/maps/documentation/places/android-sdk/policies)
 
+## Responsible AI usage
+
+Lecture slides, ChatGPT, and Claude were used for our app, specifically for:
+
+- Kotlin syntax and Jetpack Compose
+- Parts of code for feature implementations, like Google Places, QR code scanning, Firebase, Notifications
+- Slides and a sample Wear OS integration from GitHub was used
+- Testing scripts and debugging issues
+
+AI usage was reviewed and each module’s functions’ purpose and behaviour was understood. Generated code was heavily modified and adapted to fit our app but the design decisions and project requirements were solely ours.
+
+Suchir used Codex to troubleshoot the Compose UI test on API 37 and draft the architecture diagram.
+
 ## Contributions
 
 - **Namratha** — Initial architecture, navigation, nearby places, QR, and Wear OS
