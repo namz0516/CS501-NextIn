@@ -96,7 +96,14 @@ fun CustomerHomeScreen(
 ) {
     val c = NextIn.colors
     var query by rememberSaveable { mutableStateOf("") }
-    val featured = businesses.firstOrNull { it.id == "olive-ember" }
+    val featured = listOf(
+        "olive-ember",
+        "bloom-studio",
+        "orca-sightseeing",
+        "miso-house"
+    ).mapNotNull { id ->
+        businesses.firstOrNull { it.id == id }
+    }
     val recent = recentIds.mapNotNull { id -> businesses.firstOrNull { it.id == id } }
     val waits = businesses.associate { it.id to QueuePolicy.estimatedWaitMinutes(it, entries, 1) }
     val greeting = when (LocalTime.now().hour) {
@@ -149,13 +156,35 @@ fun CustomerHomeScreen(
             }
         }
         item {
-            Text("Featured business", style = TitleL, color = c.ink, modifier = Modifier.padding(horizontal = 20.dp))
+            Text(
+                "Featured businesses",
+                style = TitleL,
+                color = c.ink,
+                modifier = Modifier.padding(horizontal = 20.dp)
+            )
         }
-        if (featured != null) item {
-            FeaturedCard(featured, entries, waits[featured.id], Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-                onBusinessClick(featured.id)
+
+        items(featured.chunked(2)) { pair ->
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                pair.forEach { business ->
+                    GlassBusinessCard(
+                        business = business,
+                        entries = entries,
+                        waitMinutes = waits[business.id],
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        onBusinessClick(business.id)
+                    }
+                }
+
+                if (pair.size == 1) {
+                    Spacer(Modifier.weight(1f))
+                }
             }
-        } else item { Text("Featured business is currently unavailable.", style = Label, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp)) }
+        }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Recently viewed places", style = TitleL, color = c.ink, modifier = Modifier.weight(1f))
