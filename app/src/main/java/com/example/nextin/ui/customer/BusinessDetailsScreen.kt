@@ -1,5 +1,6 @@
 package com.example.nextin.ui.customer
 
+import androidx.compose.ui.graphics.Color
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -11,6 +12,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import com.example.nextin.ui.theme.LocalNextInColors
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,10 +57,30 @@ fun BusinessDetailsScreen(
     onJoin: () -> Unit,
     onBack: () -> Unit
 ) {
+    val base = NextIn.colors
+    val detailsColors = if (base.dark) base else base.copy(
+        surface = Color(0xFFE0F1FC),
+        glass = Color(0xFFE0F1FC),
+        border = Color(0xFFCEE5F2),
+        hairline = Color(0xFFC5DFEE)
+    )
+    CompositionLocalProvider(LocalNextInColors provides detailsColors) {
+        BusinessDetailsContent(business, estimatedWaitMinutes, waitingCount, onJoin, onBack)
+    }
+}
+
+@Composable
+private fun BusinessDetailsContent(
+    business: Business?,
+    estimatedWaitMinutes: Int?,
+    waitingCount: Int,
+    onJoin: () -> Unit,
+    onBack: () -> Unit
+) {
     val c = NextIn.colors
     val context = LocalContext.current
     if (business == null) {
-        Column(Modifier.fillMaxSize().background(c.background).systemBarsPadding().padding(20.dp)) {
+        Column(Modifier.fillMaxSize().background(Color.Transparent).systemBarsPadding().padding(20.dp)) {
             CircleButton(NextInIcons.Back, "Back", onBack)
             EmptyState(NextInIcons.NoResults, "Business not found", "Go back and choose another place.", Modifier.padding(top = 80.dp))
         }
@@ -65,11 +88,11 @@ fun BusinessDetailsScreen(
     }
     val tint = tintFor(business.id)
 
-    Box(Modifier.fillMaxSize().background(c.background)) {
+    Box(Modifier.fillMaxSize().background(Color.Transparent)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            Box(Modifier.fillMaxWidth().height(270.dp).background(tint.container), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(210.dp), contentAlignment = Alignment.Center) {
                 Box(
-                    Modifier.padding(bottom = 20.dp).size(88.dp).clip(RoundedCornerShape(28.dp)).background(c.surface),
+                    Modifier.padding(top = 24.dp).size(88.dp).clip(RoundedCornerShape(28.dp)).background(c.surface),
                     contentAlignment = Alignment.Center
                 ) {
                     NIcon(typeIcon(business.type), tint.content, 40.dp)
@@ -77,10 +100,8 @@ fun BusinessDetailsScreen(
             }
             Column(
                 Modifier
-                    .offset(y = (-30).dp)
-                    .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
-                    .background(c.background)
-                    .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 140.dp),
+                    .background(Color.Transparent)
+                    .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 140.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -102,9 +123,9 @@ fun BusinessDetailsScreen(
                     QueueDots(waitingCount, business.queueOpen)
                 }
                 Panel {
-                    InfoRow(NextInIcons.Bell, c.primarySoft, c.primaryText, "We'll notify you when it's your turn.")
+                    InfoRow(NextInIcons.Bell, if (c.dark) c.primarySoft else Color(0xFFB5E6F8), c.primaryText, "We'll notify you when it's your turn.")
                     Hairline()
-                    InfoRow(NextInIcons.Clock, c.graceSoft, c.graceText, "You'll have ${minutes(business.settings.gracePeriodMinutes)} to check in.")
+                    InfoRow(NextInIcons.Clock, if (c.dark) c.graceSoft else Color(0xFFB5E6F8), if (c.dark) c.graceText else c.primaryText, "You'll have ${minutes(business.settings.gracePeriodMinutes)} to check in.")
                 }
                 if (business.description.isNotBlank()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

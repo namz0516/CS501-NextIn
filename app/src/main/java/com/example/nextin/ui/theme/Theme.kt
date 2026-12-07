@@ -68,20 +68,20 @@ data class NextInColors(
 
 val LightNextInColors = NextInColors(
     dark = false,
-    background = Color(0xFFF5F6FA),
-    surface = Color(0xFFFFFFFF),
-    border = Color(0xFFE6E8EE),
+    background = Color(0xFFEAF4F4),
+    surface = Color(0xD9FFFFFF),
+    border = Color(0xAFFFFFFF),
     sheet = Color(0xFFFFFFFF),
     hairline = Color(0x140F172A),
     track = Color(0x0F0F172A),
-    ink = Color(0xFF0B0B0F),
-    muted = Color(0xFF5B6170),
-    inverse = Color(0xFF0B0B0F),
+    ink = Color(0xFF202B30),
+    muted = Color(0xFF526169),
+    inverse = Color(0xFF202B30),
     onInverse = Color(0xFFFFFFFF),
-    primary = Color(0xFF3366FF),
+    primary = Color(0xFF087F8C),
     onPrimary = Color(0xFFFFFFFF),
-    primaryText = Color(0xFF2A55E5),
-    primarySoft = Color(0x1F3366FF),
+    primaryText = Color(0xFF08717D),
+    primarySoft = Color(0x1F087F8C),
     success = Color(0xFF22C55E),
     onSuccess = Color(0xFF052E14),
     successText = Color(0xFF15803D),
@@ -94,30 +94,30 @@ val LightNextInColors = NextInColors(
     dangerFill = Color(0xFFE02D24),
     dangerText = Color(0xFFCC2A22),
     dangerSoft = Color(0x1FFF3B30),
-    accentText = Color(0xFF7C3AED),
-    accentSoft = Color(0x24A855F7),
-    glass = Color(0xF7FFFFFF),
-    photo = Color(0xFFE3E7EE),
-    inputBorder = Color(0xFFC9CDD6),
-    scrim = Color(0x730B0B0F)
+    accentText = Color(0xFFA64050),
+    accentSoft = Color(0x24C65D68),
+    glass = Color(0xE6FFFFFF),
+    photo = Color(0xFFE4EFEE),
+    inputBorder = Color(0xFFC7D2D3),
+    scrim = Color(0x73202B30)
 )
 
 val DarkNextInColors = NextInColors(
     dark = true,
-    background = Color(0xFF0B0C10),
-    surface = Color(0xFF16181D),
-    border = Color(0xFF24262D),
-    sheet = Color(0xFF141416),
+    background = Color(0xFF102B34),
+    surface = Color(0xE01A343E),
+    border = Color(0x5077B1BA),
+    sheet = Color(0xFF222B30),
     hairline = Color(0x14FFFFFF),
     track = Color(0x14FFFFFF),
-    ink = Color(0xFFF5F5F7),
-    muted = Color(0xFFA1A1AA),
-    inverse = Color(0xFFF5F5F7),
+    ink = Color(0xFFF7F8FA),
+    muted = Color(0xFFBCC8CD),
+    inverse = Color(0xFFF7F8FA),
     onInverse = Color(0xFF0A0A0B),
-    primary = Color(0xFF3366FF),
+    primary = Color(0xFF087F8C),
     onPrimary = Color(0xFFFFFFFF),
-    primaryText = Color(0xFF7BA0FF),
-    primarySoft = Color(0x383366FF),
+    primaryText = Color(0xFF75D0D7),
+    primarySoft = Color(0x38087F8C),
     success = Color(0xFF30D158),
     onSuccess = Color(0xFF052E14),
     successText = Color(0xFF4ADE80),
@@ -130,11 +130,11 @@ val DarkNextInColors = NextInColors(
     dangerFill = Color(0xFFE02D24),
     dangerText = Color(0xFFFF7A70),
     dangerSoft = Color(0x29FF3B30),
-    accentText = Color(0xFFD09AF7),
-    accentSoft = Color(0x2EA855F7),
-    glass = Color(0xFA22242A),
-    photo = Color(0xFF1F2229),
-    inputBorder = Color(0xFF3A3D45),
+    accentText = Color(0xFFE68B94),
+    accentSoft = Color(0x2EC65D68),
+    glass = Color(0xE61A343E),
+    photo = Color(0xFF29383D),
+    inputBorder = Color(0xFF48565D),
     scrim = Color(0x99000000)
 )
 
@@ -155,16 +155,16 @@ private fun variable(resource: Int, weight: Int) = Font(
 )
 
 val Display = FontFamily(
-    variable(R.font.space_grotesk, 500),
-    variable(R.font.space_grotesk, 600),
-    variable(R.font.space_grotesk, 700)
+    variable(R.font.rubik, 500),
+    variable(R.font.rubik, 600),
+    variable(R.font.rubik, 700)
 )
 
 val Sans = FontFamily(
-    variable(R.font.inter, 400),
-    variable(R.font.inter, 500),
-    variable(R.font.inter, 600),
-    variable(R.font.inter, 700)
+    variable(R.font.rubik, 400),
+    variable(R.font.rubik, 500),
+    variable(R.font.rubik, 600),
+    variable(R.font.rubik, 700)
 )
 
 private fun sansTypography(): Typography {
@@ -210,7 +210,8 @@ private fun scheme(c: NextInColors) = if (c.dark) {
     darkColorScheme(
         primary = c.primary, onPrimary = c.onPrimary,
         primaryContainer = c.primarySoft, onPrimaryContainer = c.primaryText,
-        secondary = c.primaryText, onSecondary = c.onPrimary,
+        secondary = Color(0xFFC65D68), onSecondary = Color(0xFF171E23),
+        secondaryContainer = c.accentSoft, onSecondaryContainer = c.accentText,
         background = c.background, onBackground = c.ink,
         surface = c.surface, onSurface = c.ink,
         surfaceVariant = c.track, onSurfaceVariant = c.muted,
@@ -223,7 +224,8 @@ private fun scheme(c: NextInColors) = if (c.dark) {
     lightColorScheme(
         primary = c.primary, onPrimary = c.onPrimary,
         primaryContainer = c.primarySoft, onPrimaryContainer = c.primaryText,
-        secondary = c.primaryText, onSecondary = c.onPrimary,
+        secondary = Color(0xFFC65D68), onSecondary = Color(0xFF171E23),
+        secondaryContainer = c.accentSoft, onSecondaryContainer = c.accentText,
         background = c.background, onBackground = c.ink,
         surface = c.surface, onSurface = c.ink,
         surfaceVariant = c.track, onSurfaceVariant = c.muted,

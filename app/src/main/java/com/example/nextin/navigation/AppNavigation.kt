@@ -1,5 +1,6 @@
 package com.example.nextin.navigation
 
+import androidx.compose.ui.graphics.Color
 import android.net.Uri
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -107,7 +108,7 @@ fun AppNavigation(
 
     if (!ready) {
         Column(
-            Modifier.fillMaxSize().background(c.background).padding(24.dp),
+            Modifier.fillMaxSize().background(Color.Transparent).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -178,7 +179,7 @@ fun AppNavigation(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(c.background)) {
+    Box(modifier = Modifier.fillMaxSize().background(Color.Transparent)) {
         NavHost(
             navController = navController,
             startDestination = startRoute,

@@ -101,7 +101,7 @@ fun StaffDashboardScreen(
     BackHandler { if (!busy) confirmSignOut = true }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(c.background),
+        modifier = Modifier.fillMaxSize().background(Color.Transparent),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -311,7 +311,7 @@ private fun NextUp(business: Business, suggested: QueueEntry?, firstInLine: Queu
                 .background(Color.White)
                 .clickable(enabled = !busy, role = Role.Button, onClick = onCall),
             contentAlignment = Alignment.Center
-        ) { Text("Call ${suggested.name}", style = TitleText, color = Color(0xFF2A55E5)) }
+        ) { Text("Call ${suggested.name}", style = TitleText, color = Color(0xFF08717D)) }
     }
 }
 

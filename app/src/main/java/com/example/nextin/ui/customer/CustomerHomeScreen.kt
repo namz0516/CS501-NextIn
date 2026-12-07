@@ -18,7 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -97,7 +99,7 @@ fun CustomerHomeScreen(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(c.background),
+        modifier = Modifier.fillMaxSize().background(Color.Transparent),
         contentPadding = PaddingValues(top = 16.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
@@ -176,12 +178,17 @@ fun CustomerHomeScreen(
             item {
                 Text("All places", style = TitleL, color = c.ink, modifier = Modifier.padding(horizontal = 20.dp))
             }
-            item {
-                Panel(Modifier.padding(horizontal = 20.dp)) {
-                    visible.forEachIndexed { index, business ->
-                        if (index > 0) Hairline()
-                        PlaceRow(business, entries, waits[business.id]) { onBusinessClick(business.id) }
+            items(visible.chunked(2)) { pair ->
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    pair.forEach { business ->
+                        GlassBusinessCard(business, entries, waits[business.id], Modifier.weight(1f)) {
+                            onBusinessClick(business.id)
+                        }
                     }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
@@ -301,25 +308,49 @@ private fun PlaceCard(business: Business, entries: List<QueueEntry>, waitMinutes
 }
 
 @Composable
-private fun PlaceRow(business: Business, entries: List<QueueEntry>, waitMinutes: Int?, onClick: () -> Unit) {
+private fun GlassBusinessCard(
+    business: Business, entries: List<QueueEntry>, waitMinutes: Int?,
+    modifier: Modifier = Modifier, onClick: () -> Unit
+) {
     val c = NextIn.colors
-    val tint = tintFor(business.id)
+    val coral = business.type == BusinessType.SALON_AND_BEAUTY
+    val accent = if (coral) Color(0xFFC65D68) else Color(0xFF087F8C)
+    val accentText = if (coral) c.accentText else c.primaryText
     val pill = waitTint(waitMinutes, business.queueOpen)
     val waiting = entries.count { it.businessId == business.id && it.status == QueueStatus.WAITING }
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    val shape = RoundedCornerShape(24.dp)
+    val cardColors = if (c.dark) {
+        if (coral) listOf(Color(0xFF48353F), Color(0xFF392D39), Color(0xFF59404B))
+        else listOf(Color(0xFF245762), Color(0xFF21434F), Color(0xFF28515D))
+    } else {
+        if (coral) listOf(Color(0xFFF9E9E9), Color(0xFFF3DDE0), Color(0xFFEBC3C9))
+        else listOf(Color(0xFFE5F4F4), Color(0xFFD0E9EB), Color(0xFFB9DDE0))
+    }
+    val rim = Brush.linearGradient(listOf(
+        if (c.dark) accentText.copy(alpha = 0.85f) else Color.White,
+        accent.copy(alpha = if (c.dark) 0.85f else 0.48f),
+        accentText.copy(alpha = if (c.dark) 0.85f else 0.45f)
+    ))
+    Column(
+        modifier.shadow(12.dp, shape, ambientColor = accent, spotColor = Color.Black)
+            .clip(shape)
+            .background(Brush.linearGradient(cardColors))
+            .border(2.dp, rim, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        TypeTile(business.type, tint.container, tint.content, 44.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(business.name, style = TitleText.copy(fontSize = 15.sp), color = c.ink, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
-                if (isDemo(business)) Pill("Demo", c.track, c.muted)
-            }
-            Text("${typeLabel(business)} · ${waitingText(waiting)}", style = Label, color = c.muted, maxLines = 1)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TypeTile(business.type, accent.copy(alpha = if (c.dark) 0.35f else 0.19f), accentText, 46.dp)
+            Spacer(Modifier.weight(1f))
+            NIcon(NextInIcons.Chevron, c.muted, 18.dp)
         }
+        Text(business.name, style = TitleText.copy(fontSize = 16.sp), color = c.ink,
+            minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(typeLabel(business), style = Label, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(waitingText(waiting), style = Label, color = c.muted, maxLines = 2)
         Pill(waitText(waitMinutes, business.queueOpen), pill.container, pill.content)
+        if (isDemo(business)) Pill("Demo", c.track, c.muted)
     }
 }
 

@@ -1,5 +1,6 @@
 package com.example.nextin.ui.auth
 
+import androidx.compose.ui.graphics.Color
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -48,7 +49,7 @@ fun StaffLoginScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(c.background)
+            .background(Color.Transparent)
             .systemBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())

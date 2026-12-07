@@ -1,5 +1,6 @@
 package com.example.nextin.ui.profile
 
+import androidx.compose.ui.graphics.Color
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.background
@@ -65,7 +66,7 @@ fun ProfileScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .background(c.background)
+            .background(Color.Transparent)
             .verticalScroll(rememberScrollState())
             .statusBarsPadding()
             .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 120.dp),

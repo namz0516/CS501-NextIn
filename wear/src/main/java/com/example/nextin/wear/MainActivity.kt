@@ -64,8 +64,8 @@ private data class QueueStatusUi(
 private val Ink = Color(0xFFF5F5F7)
 private val Muted = Color(0xFFA1A1AA)
 private val Track = Color(0x1FFFFFFF)
-private val Blue = Color(0xFF3366FF)
-private val BlueText = Color(0xFF7BA0FF)
+private val Blue = Color(0xFF087F8C)
+private val BlueText = Color(0xFF75D0D7)
 private val Green = Color(0xFF30D158)
 private val OnGreen = Color(0xFF052E14)
 private val Yellow = Color(0xFFFFD60A)
@@ -79,8 +79,8 @@ private fun variable(resource: Int, weight: Int) = Font(
     variationSettings = FontVariation.Settings(FontVariation.weight(weight))
 )
 
-private val Display = FontFamily(variable(R.font.space_grotesk, 700))
-private val Sans = FontFamily(variable(R.font.inter, 500), variable(R.font.inter, 600), variable(R.font.inter, 700))
+private val Display = FontFamily(variable(R.font.rubik, 700))
+private val Sans = FontFamily(variable(R.font.rubik, 500), variable(R.font.rubik, 600), variable(R.font.rubik, 700))
 
 private fun ordinal(n: Int): String {
     val suffix = if (n % 100 in 11..13) "th" else when (n % 10) {

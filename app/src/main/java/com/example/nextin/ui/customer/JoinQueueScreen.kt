@@ -64,7 +64,7 @@ fun JoinQueueScreen(
     BackHandler { if (!busy) onBack() }
 
     val tint = tintFor(business?.id ?: "")
-    Box(Modifier.fillMaxSize().background(tint.container)) {
+    Box(Modifier.fillMaxSize().background(tint.container.copy(alpha = 0.18f))) {
         Box(
             Modifier.statusBarsPadding().padding(top = 80.dp).align(Alignment.TopCenter).size(88.dp)
                 .clip(RoundedCornerShape(28.dp)).background(c.surface),

@@ -1,3 +1,6 @@
+import java.io.File
+import java.net.URI
+
 import java.util.Properties
 
 plugins {
@@ -90,3 +93,28 @@ dependencies {
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
+
+// Fetch the official OFL-licensed Rubik variable font once, then reuse it.
+val rubikResources = layout.buildDirectory.dir("generated/rubik/res")
+val prepareRubikFont by tasks.registering {
+    val output = rubikResources.map { it.file("font/rubik.ttf") }
+    outputs.file(output)
+    doLast {
+        val target = output.get().asFile
+        target.parentFile.mkdirs()
+        val local = rootProject.file("fonts/Rubik.ttf")
+        val temporary = File(target.parentFile, "rubik.tmp")
+        if (local.isFile) local.copyTo(temporary, overwrite = true)
+        else {
+            val connection = URI("https://raw.githubusercontent.com/google/fonts/main/ofl/rubik/Rubik%5Bwght%5D.ttf").toURL().openConnection()
+            connection.connectTimeout = 15000
+            connection.readTimeout = 30000
+            connection.getInputStream().use { input -> temporary.outputStream().use { input.copyTo(it) } }
+        }
+        require(temporary.length() > 10000) { "Rubik font download incomplete" }
+        temporary.copyTo(target, overwrite = true)
+        temporary.delete()
+    }
+}
+android.sourceSets.getByName("main").res.srcDir(rubikResources.get().asFile)
+tasks.named("preBuild").configure { dependsOn(prepareRubikFont) }

@@ -7,7 +7,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Surface
+import com.example.nextin.ui.theme.NextIn
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import com.example.nextin.navigation.AppNavigation
@@ -109,7 +115,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             val themeMode by themeSettings.mode.collectAsState()
             NextInTheme(themeMode) {
-                Surface(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Image(
+                        painter = painterResource(if (NextIn.colors.dark) R.drawable.mesh_dark else R.drawable.mesh_light),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.matchParentSize()
+                    )
+                    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
                     AppNavigation(
                         openMyQueue = openMyQueue.value,
                         onMyQueueOpened = { openMyQueue.value = false },
@@ -117,6 +130,7 @@ class MainActivity : ComponentActivity() {
                         onJoinLinkHandled = { pendingJoinBusiness.value = null },
                         onScanQr = { scanQueueQr() }
                     )
+                    }
                 }
             }
         }

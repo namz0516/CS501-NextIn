@@ -1,5 +1,6 @@
 package com.example.nextin.navigation
 
+import androidx.compose.ui.graphics.Color
 import androidx.activity.compose.BackHandler
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.nextin.ui.auth.StaffAuthViewModel
@@ -75,7 +76,7 @@ fun NavGraphBuilder.staffNavGraph(
         if (!staffReady) {
             val c = NextIn.colors
             Column(
-                Modifier.fillMaxSize().background(c.background).padding(24.dp),
+                Modifier.fillMaxSize().background(Color.Transparent).padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
