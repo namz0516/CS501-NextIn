@@ -1,13 +1,21 @@
-# NextIn — Initial architecture
+# NextIn architecture
 
-This first PR creates the Compose UI foundation and a single root NavHost with separate customer and staff route definitions. The role selection is temporary; authenticated role routing comes later.
+```mermaid
+flowchart TD
+    UI["Customer and staff Compose screens"] --> VM["QueueViewModel"]
+    VM --> Cloud["Cloud data stores"]
+    Cloud --> Firestore["Firestore shared queue"]
+    VM --> Room["Room local queue cache"]
+    VM --> Sync["PhoneQueueSync"]
+    Sync --> DataLayer["Wear OS Data Layer"]
+    DataLayer --> Watch["NextIn watch app"]
+    Login["Staff sign-in screen"] --> Auth["StaffAuthViewModel"]
+    Auth --> FirebaseAuth["Firebase Authentication"]
+    Auth --> Firestore
+```
 
-Planned layers (not yet implemented):
-- UI: Jetpack Compose screens, Material 3
-- Presentation: ViewModels with StateFlow
-- Data: repositories for Firestore queues and Google Places recommendations
-- Local persistence: Room for cached businesses/active queue, DataStore for preferences
-- Firebase Auth: anonymous customers, email/password staff
-- Future integrations: notifications and Wear OS Data Layer
-
-No real queues, Firebase calls, authentication, or Wear OS behavior are included in this scaffold.
+Customers and staff use Compose screens to interact with the queue.
+Firestore stores shared queue data so both phones can see updates. Room stores
+a local copy on the phone. The phone sends a queue status summary to the watch
+through the Wear OS Data Layer. Staff sign-in uses Firebase Authentication,
+and the staff account's business assignment is stored in Firestore.
