@@ -103,10 +103,7 @@ Verified results: 68 unit tests passed. The Compose UI test passed on Android 17
 
 ### Staff demo login
 
-The team creates demo accounts in Firebase Authentication and assigns each account to a business in Firestore. A staff demo account was created to test the staff-side features for a demo business, Olive & Ember
-
-- Email: suchir01@bu.edu
-- Password: Provided separately on Piazza
+Open NextIn and select **Staff**. The Olive & Ember demo login is shared privately with the instructor. To test the shared queue, join Olive & Ember in customer mode on a second device.
 
 This account can be used to manage the queue, add walk-ins, call the next party and manage restaurant seating. Use the same business on the customer and staff phones during the demo
 
@@ -170,7 +167,7 @@ Suchir used Codex to troubleshoot the Compose UI test on API 37 and draft the ar
 ## Contributions
 
 - **Namratha:** Initial architecture, navigation, nearby places, QR, Wear OS, business category filtering, distance-based sorting, business photographs, directions, recently viewed businesses and UI improvements
-- **Suchir:** Firebase, customer and staff workflows, Room persistence, and queue models
+- **Suchir:** Initial customer and staff UI screens and queue workflows, integrated Firebase Auth, Firestore, and Room, and added queue unit tests and the Compose join-flow test.
 - **Vijay:** Notifications, grace-period reminders and alarms, watch expiry sync, UI redesign, and testing
 
 ## Final report
