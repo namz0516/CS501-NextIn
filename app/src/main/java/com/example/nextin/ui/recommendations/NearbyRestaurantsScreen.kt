@@ -259,7 +259,7 @@ private fun ResultRow(restaurant: NearbyRestaurant, latitude: Double?, longitude
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(restaurant.name, style = TitleText.copy(fontSize = 15.sp), color = c.ink, maxLines = 2)
-            Text(listOfNotNull(distance, shortAddress(restaurant.address)).joinToString(" · "), style = Label, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(listOfNotNull(distance, shortAddress(restaurant.address).takeIf { it.isNotBlank() }).joinToString(" · "), style = Label, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (bitmap != null) {
                 val attribution = metadata?.attributions.orEmpty()
                 if (attribution.isNotBlank()) Text(android.text.Html.fromHtml(attribution, android.text.Html.FROM_HTML_MODE_LEGACY).toString(), style = Label.copy(fontSize = 10.sp), color = c.muted)
