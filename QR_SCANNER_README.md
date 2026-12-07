@@ -1,11 +1,27 @@
-# NextIn QR camera scanner demo
+# NextIn QR scanner demo
 
-This patch overlays the earlier Orca QR deep-link integration. Keep your existing app and Wear OS module.
+Use NextIn's built-in QR scanner to open the Olive & Ember join form.
 
-The welcome screen now has a **Scan QR** button at the top. Google Code Scanner opens a camera-based scanner, handles camera access in its own Google Play services UI (no CAMERA permission requested by NextIn), and accepts only the demo `nextin://join/orca-sightseeing` QR. It opens the join form, where the customer enters a name and party size and taps Join Queue. The existing My Queue and Wear OS synchronization continue to work.
+## Scan the QR code
 
-The app intentionally does **not** join before customer confirmation; the current queue model needs name and party size. No Firebase or anonymous web check-in yet. This is a local demo queue, not a real business queue.
+1. Run the NextIn phone app on an Android device or emulator with Google Play
+   services.
+2. Open [Olive-Ember-QR.png](Olive-Ember-QR.png) on another screen.
+3. In NextIn, open the customer home screen and tap the QR icon labeled
+   **Scan a QR code**.
+4. Point the camera at the image. The **Olive & Ember** join form should open.
+5. Enter a name and party size, then tap **Join queue**. Open **My Queue** to
+   check the entry.
 
-Existing Room snapshots are augmented with the Orca demo business on startup, preserving existing queue entries.
+## Test the link without a camera
 
-Test: install rebuilt phone APK, tap Scan QR on welcome screen, scan the included PNG displayed on another screen, complete join form, check My Queue and watch. The phone emulator camera may require its virtual scene/webcam configuration; a physical Android device with Google Play services is easiest for a true camera test. Scanner may download its module on first use and requires Google Play services.
+With the phone emulator running and NextIn installed, run:
+
+```bash
+adb shell am start -a android.intent.action.VIEW -d "nextin://join/olive-ember"
+```
+
+This opens the same join form. To demonstrate camera scanning, use the steps above.
+
+See the [main README](README.md#demo-setup) for demo setup and
+[the Orca guide](ORCA_QR_README.md) for the separate Orca deep-link test.
