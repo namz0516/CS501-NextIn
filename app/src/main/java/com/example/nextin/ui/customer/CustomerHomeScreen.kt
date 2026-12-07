@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import com.google.android.libraries.places.api.Places
+import com.example.nextin.data.places.PlacesRepository
 import com.google.android.libraries.places.api.model.Place
 import com.google.android.libraries.places.api.net.FetchPlaceRequest
 import com.google.android.libraries.places.api.net.FetchPhotoRequest
@@ -55,10 +56,7 @@ import com.example.nextin.ui.components.NIcon
 import com.example.nextin.ui.components.Panel
 import com.example.nextin.ui.components.Pill
 import com.example.nextin.ui.components.ProgressRing
-import com.example.nextin.ui.components.Skeleton
-import com.example.nextin.ui.components.isDemo
 import com.example.nextin.ui.components.ordinal
-import com.example.nextin.ui.components.tintFor
 import com.example.nextin.ui.components.typeLabel
 import com.example.nextin.ui.components.typeIcon
 import com.example.nextin.ui.components.TypeTile
@@ -303,26 +301,6 @@ private fun LiveCard(entry: QueueEntry, business: Business?, position: Int?, wai
 }
 
 @Composable
-private fun PlaceCard(business: Business, entries: List<QueueEntry>, waitMinutes: Int?, onClick: () -> Unit) {
-    val c = NextIn.colors
-    val tint = tintFor(business.id)
-    val pill = waitTint(waitMinutes, business.queueOpen)
-    val waiting = entries.count { it.businessId == business.id && it.status == QueueStatus.WAITING }
-    Panel(Modifier.width(210.dp), onClick = onClick) {
-        Box(Modifier.fillMaxWidth().height(110.dp).background(tint.container)) {
-            Box(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
-                NIcon(typeIcon(business.type), tint.content, 36.dp)
-            }
-            Pill(waitText(waitMinutes, business.queueOpen), pill.container, pill.content, Modifier.align(Alignment.TopEnd).padding(10.dp))
-        }
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(business.name, style = TitleText.copy(fontSize = 15.sp), color = c.ink, maxLines = 1)
-            Text("${typeLabel(business)} · ${waitingText(waiting)}", style = Label, color = c.muted, maxLines = 1)
-        }
-    }
-}
-
-@Composable
 private fun GlassBusinessCard(
     business: Business, entries: List<QueueEntry>, waitMinutes: Int?,
     modifier: Modifier = Modifier, onClick: () -> Unit
@@ -365,31 +343,8 @@ private fun GlassBusinessCard(
         Text(typeLabel(business), style = Label, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(waitingText(waiting), style = Label, color = c.muted, maxLines = 2)
         Pill(waitText(waitMinutes, business.queueOpen), pill.container, pill.content)
-        if (isDemo(business)) Pill("Demo", c.track, c.muted)
     }
 }
-
-@Composable
-private fun LoadingCards() {
-    val c = NextIn.colors
-    Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Skeleton(Modifier.width(150.dp).height(22.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            repeat(2) {
-                Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(c.surface).border(1.dp, c.border, RoundedCornerShape(24.dp))
-                ) {
-                    Skeleton(Modifier.fillMaxWidth().height(110.dp), 0.dp)
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Skeleton(Modifier.width(110.dp).height(14.dp))
-                        Skeleton(Modifier.width(70.dp).height(12.dp))
-                    }
-                }
-            }
-        }
-    }
-}
-
 
 @Composable
 private fun RecentPlaceCard(business: Business, modifier: Modifier, onClick: () -> Unit) {
@@ -399,7 +354,7 @@ private fun RecentPlaceCard(business: Business, modifier: Modifier, onClick: () 
     var attribution by remember(business.id) { mutableStateOf("") }
     LaunchedEffect(business.id) {
         if (Places.isInitialized()) try {
-            val client = Places.createClient(context.applicationContext)
+            val client = PlacesRepository.client(context)
             val request = FetchPlaceRequest.builder(business.id.removePrefix("google-demo:"), listOf(Place.Field.PHOTO_METADATAS)).build()
             val metadata = client.fetchPlace(request).await().place.photoMetadatas?.firstOrNull()
             if (metadata != null) {
@@ -422,31 +377,7 @@ private fun RecentPlaceCard(business: Business, modifier: Modifier, onClick: () 
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(business.name, style = TitleText.copy(fontSize = 15.sp), color = c.ink, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(typeLabel(business), style = Label, color = c.muted)
-            Text("Join Queue", style = Label, color = c.muted)
             if (bitmap != null && attribution.isNotBlank()) Text(android.text.Html.fromHtml(attribution, android.text.Html.FROM_HTML_MODE_LEGACY).toString(), style = Label.copy(fontSize = 10.sp), color = c.muted)
-            //NIcon(NextInIcons.Chevron, c.primaryText, 18.dp)
         }
-    }
-}
-
-@Composable
-private fun FeaturedCard(business: Business, entries: List<QueueEntry>, waitMinutes: Int?, modifier: Modifier, onClick: () -> Unit) {
-    val c = NextIn.colors
-    val shape = RoundedCornerShape(24.dp)
-    val pill = waitTint(waitMinutes, business.queueOpen)
-    val waiting = entries.count { it.businessId == business.id && it.status == QueueStatus.WAITING }
-    Row(modifier.shadow(10.dp, shape).clip(shape)
-        .background(Brush.linearGradient(if (c.dark) listOf(Color(0xFF245762), Color(0xFF21434F)) else listOf(Color(0xFFE5F4F4), Color(0xFFB9DDE0))))
-        .border(1.dp, c.primary.copy(alpha = 0.5f), shape)
-        .clickable(role = Role.Button, onClick = onClick).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        TypeTile(business.type, c.primarySoft, c.primaryText, 48.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(business.name, style = TitleText, color = c.ink)
-            Text("${typeLabel(business)} · Demo business", style = Label, color = c.muted)
-            Text(waitingText(waiting), style = Label, color = c.muted)
-            Pill(waitText(waitMinutes, business.queueOpen), pill.container, pill.content)
-        }
-        NIcon(NextInIcons.Chevron, c.primaryText, 20.dp)
     }
 }

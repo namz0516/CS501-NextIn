@@ -1,32 +1,34 @@
-## NextIn
+# NextIn
 
 NextIn is a virtual queue app for customers and business staff, built with Kotlin, Jetpack Compose, and Material 3. Customers can join queues, check their wait times and confirm their arrival, while staff can manage waiting parties and restaurant seating. Queues for registered businesses are shared across devices using Firebase
 
-### Things done:
+## Features
+
 - Welcome screen with customer and staff options
 - Customer screens to browse businesses, view details, and join a queue
-- Current queue screen showing position, estimated wait time and grace period countdown
+- Queue status with position, estimated wait time, and grace-period countdown
 - Staff sign-in and dashboard to manage queues, add walk-ins, and call the next party
-- Queue management with FCFS and seating rules
-- Arrival confirmation and grace period handling
+- First-come, first-served queue management and seating rules
+- Arrival confirmation and grace-period handling
 - Shared queues using Firebase Authentication and Firestore
-- Queue data cached locally using Room
+- Local queue caching with Room
 - Notifications when it's your turn, 60 seconds before the grace period ends, when it ends, and when removed from the queue
-- Grace period notifications also arrive when the app is closed
+- Scheduled grace-period reminders while the app is in the background
 - Nearby places and place search using the Google Places API
 - Business category filtering to prevent unsupported places from being treated as queue-enabled businesses
 - Business photographs using Google Places with fallback icons
 - Directions to businesses using an external mapping application
 - Recently viewed businesses
 - Local demonstration queues for supported businesses found through Google Places
-- QR code and link to open a business's join form
-- Wear OS app showing the customer's queue status
-- Redesigned UI with light and dark mode support
-- Unit tests for queue management, validation, persistence, seating rules and notifications
 - Nearby businesses sorted by distance from the customer's location
-- Business search results ranked by name relevance and distance
+- Business search results ranked by name relevance and distance when location is available
+- QR codes and deep links that open a business's join form
+- Wear OS companion app that displays the customer's queue status
+- Redesigned UI with light and dark mode support
+- Unit tests and a Compose UI test
 
-### Supported businesses
+## Supported businesses
+
 - Restaurants and fast food establishments
 - Cafés and coffee shops
 - Bubble tea and juice bars
@@ -36,9 +38,10 @@ NextIn is a virtual queue app for customers and business staff, built with Kotli
 - Nail and beauty salons
 - Spas and massage centres
 
-Businesses found through Google Places that aren't registered with NextIn will use local demonstration queues, these queues aren't connected to the actual businesses and aren't shared across devices
+Businesses found through Google Places that aren't registered with NextIn use local demonstration queues. These queues aren't connected to the actual businesses and aren't shared across devices
 
-### How it works:
+## Architecture
+
 - Jetpack Compose and Navigation Compose handle the screens and user interactions
 - QueueViewModel and StateFlow manage the UI state
 - Kotlin coroutines handle asynchronous operations
@@ -50,45 +53,28 @@ Businesses found through Google Places that aren't registered with NextIn will u
 - LocationProvider retrieves the customer's location when permission is granted
 - PhoneQueueSync sends the queue status to the watch using the Wear OS Data Layer
 
-### Open and run
-1. Open NextIn in Android Studio
-2. Use Android Studio's embedded JDK 17 or 21 and install Android SDK 35
-3. Add Google Places API key to `local.properties` as `PLACES_API_KEY=your_key`
-4. Allow Gradle sync, then run the `app` configuration on an emulator
-5. For the watch, pair a Wear OS emulator with the phone and run the `wear` configuration on it
+See the [architecture diagram](ARCHITECTURE.md) for the data flow
 
-The Places API key isn't in the repository because we made Git ignore `local.properties`. Without the key the app still runs but Google Places business discovery won't load. The API key and setup instructions have been provided separately.
+## Open and run
 
-To build the app from Terminal:
+1. Open the NextIn project in Android Studio
+2. Use Android Studio's embedded JDK and install Android SDK 35
+3. To enable Nearby Places, add `PLACES_API_KEY=your_key` to `local.properties` in the project root
+4. Sync Gradle, select the `app` configuration, and run it on a phone emulator
+5. To run the companion app, pair a Wear OS emulator with the phone emulator and run the `wear` configuration on the watch
 
-`./gradlew :app:assembleDebug`
+The Places API key isn't in the repository because we made Git ignore `local.properties`. Without the key the app still runs but Google Places business discovery won't load. The API key and setup instructions have been provided separately
 
-To build the Wear OS app:
+Build both modules from the project root:
 
-`./gradlew :wear:assembleDebug`
+```bash
+./gradlew :app:assembleDebug :wear:assembleDebug
+```
 
-To run the unit tests:
+## Tests
 
-`./gradlew :app:testDebugUnitTest`
+The tests cover:
 
-To run the UI tests with an emulator running:
-
-`./gradlew :app:connectedDebugAndroidTest`
-
-To open a join form with a link:
-
-`adb shell am start -a android.intent.action.VIEW -d "nextin://join/olive-ember"`
-
-### Staff demo login
-
-Staff accounts are created by the business in Firebase. A staff demo account was created in Firebase to test the staff-side features for a demo business, Olive & Ember
-
-- Email: suchir01@bu.edu
-- Password: [password sent on piazza]
-
-This account can be used to manage the queue, add walk-ins, call the next party and manage restaurant seating
-
-### Testing
 - Queue joining and leaving
 - Input validation and party size limits
 - FCFS and table-fit seating rules
@@ -98,11 +84,54 @@ This account can be used to manage the queue, add walk-ins, call the next party 
 - Room persistence and data mapping
 - Handling failed database operations
 
-### Not implemented yet
-- Notifications from the server when the app is fully closed using Firebase Cloud Messaging
+Run the phone unit tests:
+
+```bash
+./gradlew :app:testDebugUnitTest
+```
+
+Start a phone emulator and run the Compose UI test:
+
+```bash
+./gradlew :app:connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.example.nextin.JoinQueueFlowTest
+```
+
+Verified results: 68 unit tests passed. The Compose UI test passed on Android 17 (API 37) and verified that entering a name and party size creates a waiting queue entry
+
+## Demo setup
+
+### Staff demo login
+
+Open NextIn and select **Staff**. The Olive & Ember demo login is shared privately with the instructor. To test the shared queue, join Olive & Ember in customer mode on a second device.
+
+This account can be used to manage the queue, add walk-ins, call the next party and manage restaurant seating. Use the same business on the customer and staff phones during the demo
+
+### Firestore rules
+
+We manage the deployed rules in the Firebase Console
+
+### Live QR scan
+
+Display [Olive-Ember-QR.png](Olive-Ember-QR.png) on another screen and scan it from NextIn. The code opens the Olive & Ember join form
+
+To open the same join form from a terminal with the phone emulator running:
+
+```bash
+adb shell am start -a android.intent.action.VIEW -d "nextin://join/olive-ember"
+```
+
+## Limitations
+
+NextIn uses local alarms for scheduled grace period reminders. Server-initiated notifications through Firebase Cloud Messaging are future work
+
+Other follow-up work includes:
+
 - Shared queues for businesses that aren't registered with NextIn
-- Support for additional business categories (government services, clinics, etc)
+- Support for additional business categories (government services, clinics, etc.)
 - More UI tests and accessibility improvements
+
+## Project milestones
 
 ### Project Update 1
 
@@ -110,15 +139,39 @@ The first version was a working local queue system, connecting the Compose scree
 
 ### Project Update 2
 
-Queues now run on Firebase, so customers and staff on different phones see the same queue. Google Places, QR code joining, a Wear OS app and queue notifications were added.
+The team added shared queues through Firebase, Google Places, QR joining, the Wear OS companion, and queue notifications
 
 ### Final Project
 
-The final version includes a redesigned UI, recently viewed businesses, business category filtering, business photographs and directions. Customers can discover supported businesses through Google Places and try local demonstration queues for businesses that aren't registered with NextIn
+The final version includes a redesigned UI, recently viewed businesses, business category filtering, distance-based sorting, business photographs and directions. Customers can discover supported businesses through Google Places and try local demonstration queues for businesses that aren't registered with NextIn
+
+## Attribution and licenses
+
+- Jetpack Compose and Room are part of AndroidX. [AndroidX license](https://github.com/androidx/androidx/blob/androidx-main/LICENSE.txt)
+- Authentication and Firestore use the Firebase Android SDK. [SDK license](https://github.com/firebase/firebase-android-sdk/blob/main/LICENSE)
+- Nearby search uses the Places SDK for Android. [Places SDK policies and attribution](https://developers.google.com/maps/documentation/places/android-sdk/policies)
+
+## Responsible AI usage
+
+Lecture slides, ChatGPT, and Claude were used for our app, specifically for:
+
+- Kotlin syntax and Jetpack Compose
+- Parts of code for feature implementations, like Google Places, QR code scanning, Firebase, and notifications
+- Slides and a sample Wear OS integration from GitHub
+- Testing scripts and debugging issues
+
+AI usage was reviewed and each module's functions' purpose and behaviour was understood. Generated code was heavily modified and adapted to fit our app but the design decisions and project requirements were solely ours.
+
+Suchir used Codex to troubleshoot the Compose UI test on API 37 and draft the architecture diagram. Namratha used ChatGPT and a GitHub repository to implement her features
+
+## Contributions
+
+- **Namratha:** Initial architecture, navigation, nearby places, QR, Wear OS, business category filtering, distance-based sorting, business photographs, directions, recently viewed businesses and UI improvements
+- **Suchir:** Initial customer and staff UI screens and queue workflows, integrated Firebase Auth, Firestore, and Room, and added queue unit tests and the Compose join-flow test.
+- **Vijay:** Notifications, grace-period reminders and alarms, watch expiry sync, UI redesign, and testing
+
+## Final report
 
 The final project report covers the application architecture, technical implementation, testing, quality, security, accessibility and responsible AI usage.
 
-### Contributions
-- Namratha: initial architecture, navigation, nearby places, QR, Wear OS, business category filtering, business photographs, directions, recently viewed businesses and UI improvements
-- Suchir: Firebase, customer and staff workflows, Room persistence, queue models
-- Vijay: notifications, grace period reminders and alarms, watch expiry sync, UI redesign, testing
+[NextIn Final Report](NextIn_Final_Report.docx)

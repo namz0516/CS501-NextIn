@@ -85,10 +85,10 @@ fun NavGraphBuilder.customerNavGraph(
         )
     }
 
-    composable(Routes.NEARBY) {
-        val home = navController.getBackStackEntry(Routes.CUSTOMER)
-        val initialQuery = remember { home.savedStateHandle.get<String>("discover_search") }
-        LaunchedEffect(initialQuery) { if (initialQuery != null) home.savedStateHandle.remove<String>("discover_search") }
+    composable(Routes.NEARBY) { nearbyEntry ->
+        val home = remember(nearbyEntry) { runCatching { navController.getBackStackEntry(Routes.CUSTOMER) }.getOrNull() }
+        val initialQuery = remember { home?.savedStateHandle?.get<String>("discover_search") }
+        LaunchedEffect(initialQuery) { if (initialQuery != null) home?.savedStateHandle?.remove<String>("discover_search") }
         val busy by queueViewModel.busy.collectAsStateWithLifecycle()
         val error by queueViewModel.error.collectAsStateWithLifecycle()
         NearbyRestaurantsScreen(
@@ -199,6 +199,7 @@ fun NavGraphBuilder.customerNavGraph(
         val snapshot by queueViewModel.state.collectAsStateWithLifecycle()
         val themeSettings = ThemeSettings.get(LocalContext.current)
         val themeMode by themeSettings.mode.collectAsStateWithLifecycle()
+        val colourBlind by themeSettings.colourBlind.collectAsStateWithLifecycle()
         ProfileScreen(
             name = profileName(snapshot),
             history = queueViewModel.history(snapshot),
@@ -206,6 +207,8 @@ fun NavGraphBuilder.customerNavGraph(
             inQueue = queueViewModel.activeEntry(snapshot) != null,
             themeMode = themeMode,
             onThemeChange = { themeSettings.set(it) },
+            colourBlind = colourBlind,
+            onColourBlindChange = { themeSettings.setColourBlind(it) },
             onJoinAgain = { businessId -> navController.navigate(Routes.joinQueue(businessId)) },
             onStaff = { navController.navigate(Routes.STAFF) }
         )

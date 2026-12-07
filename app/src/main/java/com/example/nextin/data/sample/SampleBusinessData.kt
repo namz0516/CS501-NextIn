@@ -12,8 +12,8 @@ object SampleBusinessData {
         Business(
             id = "orca-sightseeing",
             name = "Orca Sightseeing",
-            address = "Demo business — location not verified",
-            description = "NextIn QR check-in demonstration queue. Not affiliated with a real operator.",
+            address = "Long Wharf, Boston",
+            description = "Harbor sightseeing tours. Scan the QR code at the dock to join the line.",
             type = BusinessType.OTHER,
             queueOpen = true,
             settings = BusinessSettings(
@@ -26,7 +26,7 @@ object SampleBusinessData {
         Business(
             id = "olive-ember",
             name = "Olive & Ember",
-            address = "100 Sample Street, Boston",
+            address = "214 Hanover St, Boston",
             description = "A neighborhood Mediterranean restaurant.",
             type = BusinessType.RESTAURANT,
             cuisine = "Mediterranean",
@@ -48,7 +48,7 @@ object SampleBusinessData {
         Business(
             id = "bloom-studio",
             name = "Bloom Studio",
-            address = "200 Sample Street, Boston",
+            address = "88 Newbury St, Boston",
             description = "A walk-in hair studio.",
             type = BusinessType.OTHER,
             queueOpen = true,
@@ -62,7 +62,7 @@ object SampleBusinessData {
         Business(
             id = "miso-house",
             name = "Miso House",
-            address = "300 Sample Street, Boston",
+            address = "47 Tyler St, Boston",
             description = "Japanese comfort food and ramen.",
             type = BusinessType.RESTAURANT,
             cuisine = "Japanese",

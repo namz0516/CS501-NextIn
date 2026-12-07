@@ -1,6 +1,7 @@
 package com.example.nextin.data.cloud
 
 import com.example.nextin.data.model.*
+import com.example.nextin.data.sample.SampleBusinessData
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.*
 import kotlinx.coroutines.tasks.await
@@ -30,9 +31,10 @@ class CloudQueueStore(
             val previous = customer.getString("entryId")?.let {
                 transaction.get(firestore.collection("queueEntries").document(it))
             }
-            require(business.getLong("schemaVersion") == 1L && queue.exists()) {
+            require(business.getLong("schemaVersion") == 1L) {
                 "Staff must sign in once to finish setting up this business."
             }
+            val revision = CloudQueueCodec.publicRevision(queue)
             require(business.getBoolean("queueOpen") == true) { "This queue is closed." }
             require(partySize <= requireNotNull(business.getLong("maxPartySize"))) {
                 "This party is larger than the business limit."
@@ -45,15 +47,13 @@ class CloudQueueStore(
                 name = cleanName, partySize = partySize, joinedAtMillis = System.currentTimeMillis()
             )
             val data = CloudQueueCodec.privateData(entry)
-            val publicEntries = CloudQueueCodec.publicEntries(queue).toMutableMap()
-            publicEntries[entry.id] = CloudQueueCodec.publicData(data)
+            val publicEntry = queueRef.collection("entries").document(entry.id)
 
             // Ownership, private data, and anonymous position data commit together.
             transaction.set(entryRef, data)
             transaction.set(customerRef, mapOf("entryId" to entry.id, "businessId" to businessId))
-            transaction.update(queueRef, mapOf(
-                "entries" to publicEntries, "revision" to (queue.getLong("revision")!! + 1)
-            ))
+            transaction.set(publicEntry, CloudQueueCodec.publicData(data))
+            transaction.update(queueRef, "revision", revision + 1)
             entry.id
         }.await()
         return entryRef.id
@@ -71,7 +71,7 @@ class CloudQueueStore(
             val entry = CloudQueueCodec.entry(saved)
             require(entry.customerUid == uid) { "You can only change your own entry." }
             val queueRef = firestore.collection("queuePublic").document(entry.businessId)
-            val queue = transaction.get(queueRef)
+            val revision = CloudQueueCodec.publicRevision(transaction.get(queueRef))
             val business = transaction.get(firestore.collection("businesses").document(entry.businessId))
             val tableRef = if (action == "leave") entry.tableId?.let {
                 firestore.collection("businesses").document(entry.businessId).collection("tables").document(it)
@@ -98,13 +98,14 @@ class CloudQueueStore(
                 }
             }
             val data = CloudQueueCodec.privateData(next, saved)
-            val publicEntries = CloudQueueCodec.publicEntries(queue).toMutableMap()
-            if (CloudQueueCodec.isActive(next)) publicEntries[entryId] = CloudQueueCodec.publicData(data)
-            else publicEntries.remove(entryId)
+            val publicEntry = queueRef.collection("entries").document(entryId)
             transaction.set(reference, data)
-            transaction.update(queueRef, mapOf(
-                "entries" to publicEntries, "revision" to (queue.getLong("revision")!! + 1)
-            ))
+            if (CloudQueueCodec.isActive(next)) {
+                transaction.set(publicEntry, CloudQueueCodec.publicData(data))
+            } else {
+                transaction.delete(publicEntry)
+            }
+            transaction.update(queueRef, "revision", revision + 1)
             if (tableRef != null) transaction.update(tableRef, "occupiedByEntryId", null)
             Unit
         }.await()
@@ -129,19 +130,42 @@ class CloudQueueStore(
     fun observePublic(
         onChange: (List<QueueEntry>, Boolean) -> Unit,
         onError: (Exception) -> Unit
-    ): ListenerRegistration = firestore.collection("queuePublic")
-        .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
-            if (error != null) { onError(error); return@addSnapshotListener }
-            if (snapshot == null || snapshot.metadata.hasPendingWrites()) return@addSnapshotListener
-            try {
-                val entries = snapshot.documents.flatMap { document ->
-                    CloudQueueCodec.publicEntries(document).map { (id, data) ->
-                        CloudQueueCodec.entry(id, data, true)
+    ): ListenerRegistration {
+        val businessIds = SampleBusinessData.businesses.map { it.id }
+        val entriesByBusiness = mutableMapOf<String, List<QueueEntry>>()
+        val onlineBusinesses = mutableSetOf<String>()
+        val registrations = businessIds.map { businessId ->
+            firestore.collection("queuePublic").document(businessId).collection("entries")
+                .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                    if (error != null) {
+                        onlineBusinesses.remove(businessId)
+                        onChange(entriesByBusiness.values.flatten(), false)
+                        onError(error)
+                        return@addSnapshotListener
+                    }
+                    if (snapshot == null || snapshot.metadata.hasPendingWrites()) {
+                        return@addSnapshotListener
+                    }
+
+                    try {
+                        entriesByBusiness[businessId] = snapshot.documents.map { document ->
+                            CloudQueueCodec.entry(document.id, requireNotNull(document.data), true)
+                        }
+                        if (snapshot.metadata.isFromCache) {
+                            onlineBusinesses.remove(businessId)
+                        } else {
+                            onlineBusinesses.add(businessId)
+                        }
+                        onChange(entriesByBusiness.values.flatten(), onlineBusinesses.size == businessIds.size)
+                    } catch (exception: Exception) {
+                        onlineBusinesses.remove(businessId)
+                        onChange(entriesByBusiness.values.flatten(), false)
+                        onError(exception)
                     }
                 }
-                onChange(entries, !snapshot.metadata.isFromCache)
-            } catch (exception: Exception) { onError(exception) }
         }
+        return ListenerRegistration { registrations.forEach { it.remove() } }
+    }
 
     private fun observe(
         query: Query,

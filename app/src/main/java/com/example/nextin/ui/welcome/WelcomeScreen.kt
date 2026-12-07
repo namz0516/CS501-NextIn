@@ -1,5 +1,6 @@
 package com.example.nextin.ui.welcome
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -12,15 +13,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.nextin.R
 import com.example.nextin.ui.components.*
 import com.example.nextin.ui.theme.*
 
 @Composable
-fun WelcomeScreen(onCustomerClick: () -> Unit, onStaffClick: () -> Unit, onScanQr: () -> Unit) {
+fun WelcomeScreen(
+    onCustomerClick: () -> Unit,
+    onStaffClick: () -> Unit,
+    onScanQr: () -> Unit,
+    colourBlind: Boolean,
+    onColourBlindChange: (Boolean) -> Unit
+) {
     val c = NextIn.colors
-    var page by rememberSaveable { mutableStateOf(0) }
+    var page by rememberSaveable { mutableIntStateOf(0) }
     val titles = listOf("Your time.", "Find your", "Join the queue.", "Enjoy your time.")
     val accents = listOf("Your turn.", "favourite place.", "Skip the line.", "We'll call you.")
     val descriptions = listOf(
@@ -36,6 +45,12 @@ fun WelcomeScreen(onCustomerClick: () -> Unit, onStaffClick: () -> Unit, onScanQ
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Image(
+                painter = painterResource(if (c.dark) R.drawable.logo_dark else R.drawable.logo_light),
+                contentDescription = null,
+                modifier = Modifier.size(36.dp)
+            )
+            Spacer(Modifier.width(10.dp))
             Text("nextin.", style = Headline, color = c.primaryText, modifier = Modifier.weight(1f))
             QuietButton("Skip", c.muted, onCustomerClick)
         }
@@ -71,5 +86,11 @@ fun WelcomeScreen(onCustomerClick: () -> Unit, onStaffClick: () -> Unit, onScanQ
         if (page > 0) QuietButton("Back", c.muted, { page-- }, Modifier.fillMaxWidth())
         OutlineButton("Scan a QR code", onScanQr, Modifier.fillMaxWidth(), icon = NextInIcons.Qr)
         QuietButton("For businesses", c.primaryText, onStaffClick, Modifier.fillMaxWidth())
+        ColourBlindRow(
+            checked = colourBlind,
+            onChange = onColourBlindChange,
+            hint = "You can change this later in Profile.",
+            showTile = false
+        )
     }
 }

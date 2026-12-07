@@ -34,7 +34,6 @@ import com.example.nextin.ui.components.OverlineText
 import com.example.nextin.ui.components.Panel
 import com.example.nextin.ui.components.Pill
 import com.example.nextin.ui.components.PrimaryButton
-import com.example.nextin.ui.components.isDemo
 import com.example.nextin.ui.components.typeIcon
 import com.example.nextin.ui.components.waitingText
 import com.example.nextin.ui.components.minutes
@@ -109,7 +108,6 @@ private fun BusinessDetailsContent(
                         if (business.queueOpen) Pill("Queue open", c.successSoft, c.successText, dot = c.success)
                         else Pill("Queue closed", c.track, c.muted)
                         Pill(typeLabel(business), c.track, c.muted)
-                        if (isDemo(business)) Pill("Demo", c.graceSoft, c.graceText)
                     }
                     Text(business.name, style = Headline.copy(fontSize = 32.sp), color = c.ink)
                     Text(business.address, style = Label, color = c.muted)
@@ -139,9 +137,6 @@ private fun BusinessDetailsContent(
                         Text("About", style = TitleL.copy(fontSize = 18.sp), color = c.ink)
                         Text(business.description, style = Body, color = c.muted)
                     }
-                }
-                if (isDemo(business)) {
-                    Text("Demo queue in NextIn. It is not managed by this business.", style = Label, color = c.muted)
                 }
             }
         }
