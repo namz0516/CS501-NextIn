@@ -192,7 +192,7 @@ private fun SearchBox(value: String, onChange: (String) -> Unit, onSearch: () ->
     ) {
         NIcon(NextInIcons.Search, c.muted, 20.dp)
         Box(Modifier.weight(1f)) {
-            if (value.isEmpty()) Text("Place name, for example Sharetea", style = TextStyle(fontFamily = com.example.nextin.ui.theme.Sans, fontSize = 15.sp), color = c.muted)
+            if (value.isEmpty()) Text("Search for a business", style = TextStyle(fontFamily = com.example.nextin.ui.theme.Sans, fontSize = 15.sp), color = c.muted)
             BasicTextField(
                 value = value,
                 onValueChange = onChange,
