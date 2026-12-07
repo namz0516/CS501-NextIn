@@ -1,5 +1,19 @@
 package com.example.nextin.ui.customer
 
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import com.google.android.libraries.places.api.Places
+import com.google.android.libraries.places.api.model.Place
+import com.google.android.libraries.places.api.net.FetchPlaceRequest
+import com.google.android.libraries.places.api.net.FetchPhotoRequest
+import kotlinx.coroutines.tasks.await
+import com.example.nextin.ui.components.TonalButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -65,6 +79,10 @@ private enum class Filter(val label: String) { ALL("All"), RESTAURANTS("Restaura
 @Composable
 fun CustomerHomeScreen(
     businesses: List<Business>,
+    recentIds: List<String>,
+    onClearRecent: () -> Unit,
+    onExplore: () -> Unit,
+    onSearch: (String) -> Unit,
     entries: List<QueueEntry>,
     activeEntry: QueueEntry?,
     activePosition: Int?,
@@ -78,19 +96,9 @@ fun CustomerHomeScreen(
 ) {
     val c = NextIn.colors
     var query by rememberSaveable { mutableStateOf("") }
-    var filter by rememberSaveable { mutableStateOf(Filter.ALL) }
+    val featured = businesses.firstOrNull { it.id == "olive-ember" }
+    val recent = recentIds.mapNotNull { id -> businesses.firstOrNull { it.id == id } }
     val waits = businesses.associate { it.id to QueuePolicy.estimatedWaitMinutes(it, entries, 1) }
-    val visible = businesses.filter { business ->
-        val matchesQuery = query.isBlank() || business.name.contains(query.trim(), ignoreCase = true)
-        val matchesFilter = when (filter) {
-            Filter.ALL -> true
-            Filter.RESTAURANTS -> business.type == BusinessType.RESTAURANT || business.type == BusinessType.CAFE
-            Filter.SALONS -> business.type == BusinessType.SALON_AND_BEAUTY
-            Filter.SHORT -> business.queueOpen && (waits[business.id] ?: Int.MAX_VALUE) < 15
-        }
-        matchesQuery && matchesFilter
-    }
-    val shortest = visible.filter { it.queueOpen }.sortedBy { waits[it.id] ?: Int.MAX_VALUE }.take(5)
     val greeting = when (LocalTime.now().hour) {
         in 5..11 -> "Good morning"
         in 12..16 -> "Good afternoon"
@@ -131,7 +139,9 @@ fun CustomerHomeScreen(
             }
         }
         item {
-            SearchField(query, { query = it }, Modifier.padding(horizontal = 20.dp))
+            SearchField(query, { query = it }, Modifier.padding(horizontal = 20.dp)) {
+                if (query.isNotBlank()) onSearch(query.trim()) else onExplore()
+            }
         }
         if (activeEntry != null) {
             item {
@@ -139,64 +149,38 @@ fun CustomerHomeScreen(
             }
         }
         item {
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Filter.entries.forEach { option ->
-                    Chip(option.label, filter == option, { filter = option })
-                }
+            Text("Featured business", style = TitleL, color = c.ink, modifier = Modifier.padding(horizontal = 20.dp))
+        }
+        if (featured != null) item {
+            FeaturedCard(featured, entries, waits[featured.id], Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                onBusinessClick(featured.id)
+            }
+        } else item { Text("Featured business is currently unavailable.", style = Label, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp)) }
+        item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Recently viewed places", style = TitleL, color = c.ink, modifier = Modifier.weight(1f))
+                if (recentIds.isNotEmpty()) TonalButton("Clear", onClearRecent, height = 36.dp)
             }
         }
-        if (businesses.isEmpty()) {
-            item { LoadingCards() }
-        } else if (visible.isEmpty()) {
-            item {
-                Text(
-                    "No places match. Try another name or filter.",
-                    style = Label,
-                    color = c.muted,
-                    modifier = Modifier.padding(horizontal = 20.dp)
-                )
+        if (recent.isEmpty()) item {
+            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Places you explore will appear here.", style = Label, color = c.muted)
+                TonalButton("Explore nearby", onExplore, Modifier.fillMaxWidth())
             }
-        } else {
-            if (shortest.size >= 2) {
-                item {
-                    Text("Shortest waits", style = TitleL, color = c.ink, modifier = Modifier.padding(horizontal = 20.dp))
+        }
+        items(recent.chunked(2)) { pair ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { business ->
+                    RecentPlaceCard(business, Modifier.weight(1f)) { onBusinessClick(business.id) }
                 }
-                item {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(shortest, key = { it.id }) { business ->
-                            PlaceCard(business, entries, waits[business.id]) { onBusinessClick(business.id) }
-                        }
-                    }
-                }
-            }
-            item {
-                Text("All places", style = TitleL, color = c.ink, modifier = Modifier.padding(horizontal = 20.dp))
-            }
-            items(visible.chunked(2)) { pair ->
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    pair.forEach { business ->
-                        GlassBusinessCard(business, entries, waits[business.id], Modifier.weight(1f)) {
-                            onBusinessClick(business.id)
-                        }
-                    }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
 }
 
 @Composable
-private fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier) {
+private fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier, onSearch: () -> Unit) {
     val c = NextIn.colors
     Row(
         modifier = modifier
@@ -209,7 +193,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit, modifier: Mod
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        NIcon(NextInIcons.Search, c.muted, 20.dp)
+        Box(Modifier.clickable(onClick = onSearch).semantics { contentDescription = "Search" }) { NIcon(NextInIcons.Search, c.muted, 20.dp) }
         Box(Modifier.weight(1f)) {
             if (value.isEmpty()) Text("Search restaurants and salons", style = TextStyle(fontFamily = com.example.nextin.ui.theme.Sans, fontSize = 15.sp), color = c.muted)
             BasicTextField(
@@ -218,6 +202,8 @@ private fun SearchField(value: String, onChange: (String) -> Unit, modifier: Mod
                 singleLine = true,
                 textStyle = TextStyle(fontFamily = com.example.nextin.ui.theme.Sans, fontSize = 15.sp, color = c.ink),
                 cursorBrush = SolidColor(c.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { onSearch() }),
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Search places" }
             )
         }
@@ -372,5 +358,66 @@ private fun LoadingCards() {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun RecentPlaceCard(business: Business, modifier: Modifier, onClick: () -> Unit) {
+    val c = NextIn.colors
+    val context = LocalContext.current
+    var bitmap by remember(business.id) { mutableStateOf<Bitmap?>(null) }
+    var attribution by remember(business.id) { mutableStateOf("") }
+    LaunchedEffect(business.id) {
+        if (Places.isInitialized()) try {
+            val client = Places.createClient(context.applicationContext)
+            val request = FetchPlaceRequest.builder(business.id.removePrefix("google-demo:"), listOf(Place.Field.PHOTO_METADATAS)).build()
+            val metadata = client.fetchPlace(request).await().place.photoMetadatas?.firstOrNull()
+            if (metadata != null) {
+                bitmap = client.fetchPhoto(FetchPhotoRequest.builder(metadata).setMaxWidth(320).setMaxHeight(240).build()).await().bitmap
+                attribution = metadata.attributions.orEmpty()
+            }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+        catch (_: Exception) { bitmap = null }
+    }
+    val shape = RoundedCornerShape(24.dp)
+    Column(modifier.shadow(8.dp, shape).clip(shape)
+        .background(if (c.dark) Color(0xFF245762) else Color(0xFFD8EDF2))
+        .border(1.dp, c.primary.copy(alpha = 0.4f), shape)
+        .clickable(role = Role.Button, onClick = onClick)) {
+        Box(Modifier.fillMaxWidth().height(100.dp).background(c.photo), contentAlignment = Alignment.Center) {
+            val photo = bitmap
+            if (photo != null) Image(photo.asImageBitmap(), business.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else NIcon(typeIcon(business.type), c.primaryText, 32.dp)
+        }
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(business.name, style = TitleText.copy(fontSize = 15.sp), color = c.ink, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(typeLabel(business), style = Label, color = c.muted)
+            Text("Join Queue", style = Label, color = c.muted)
+            if (bitmap != null && attribution.isNotBlank()) Text(android.text.Html.fromHtml(attribution, android.text.Html.FROM_HTML_MODE_LEGACY).toString(), style = Label.copy(fontSize = 10.sp), color = c.muted)
+            //NIcon(NextInIcons.Chevron, c.primaryText, 18.dp)
+        }
+    }
+}
+
+@Composable
+private fun FeaturedCard(business: Business, entries: List<QueueEntry>, waitMinutes: Int?, modifier: Modifier, onClick: () -> Unit) {
+    val c = NextIn.colors
+    val shape = RoundedCornerShape(24.dp)
+    val pill = waitTint(waitMinutes, business.queueOpen)
+    val waiting = entries.count { it.businessId == business.id && it.status == QueueStatus.WAITING }
+    Row(modifier.shadow(10.dp, shape).clip(shape)
+        .background(Brush.linearGradient(if (c.dark) listOf(Color(0xFF245762), Color(0xFF21434F)) else listOf(Color(0xFFE5F4F4), Color(0xFFB9DDE0))))
+        .border(1.dp, c.primary.copy(alpha = 0.5f), shape)
+        .clickable(role = Role.Button, onClick = onClick).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        TypeTile(business.type, c.primarySoft, c.primaryText, 48.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(business.name, style = TitleText, color = c.ink)
+            Text("${typeLabel(business)} · Demo business", style = Label, color = c.muted)
+            Text(waitingText(waiting), style = Label, color = c.muted)
+            Pill(waitText(waitMinutes, business.queueOpen), pill.container, pill.content)
+        }
+        NIcon(NextInIcons.Chevron, c.primaryText, 20.dp)
     }
 }

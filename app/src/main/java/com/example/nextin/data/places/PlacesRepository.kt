@@ -28,7 +28,9 @@ class PlacesRepository(context: Context) {
             Place.Field.DISPLAY_NAME,
             Place.Field.FORMATTED_ADDRESS,
             Place.Field.LOCATION,
-            Place.Field.PRIMARY_TYPE
+            Place.Field.PRIMARY_TYPE,
+            Place.Field.TYPES,
+            Place.Field.PHOTO_METADATAS
         )
         val builder = SearchByTextRequest.builder(query, fields)
             .setMaxResultCount(20)
@@ -49,12 +51,14 @@ class PlacesRepository(context: Context) {
                         address = place.formattedAddress.orEmpty(),
                         latitude = location.latitude,
                         longitude = location.longitude,
-                        primaryType = place.primaryType
+                        primaryType = place.primaryType,
+                        photoMetadata = place.photoMetadatas?.firstOrNull(),
+                        placeTypes = place.placeTypes.orEmpty()
                     )
                 }
                 // Rank name relevance before distance. "Share Tea" and "Sharetea"
                 // normalize to the same name, so unrelated tea shops rank lower.
-                val sorted = results.sortedWith(
+                val sorted = results.filter { it.demoQueueType() != null }.sortedWith(
                     compareBy<NearbyRestaurant> { nameMatchRank(query, it.name) }
                         .thenBy { restaurant ->
                             if (latitude != null && longitude != null) {
@@ -106,25 +110,13 @@ class PlacesRepository(context: Context) {
             Place.Field.DISPLAY_NAME,
             Place.Field.FORMATTED_ADDRESS,
             Place.Field.LOCATION,
-            Place.Field.PRIMARY_TYPE
+            Place.Field.PRIMARY_TYPE,
+            Place.Field.TYPES,
+            Place.Field.PHOTO_METADATAS
         )
 
         val request = SearchNearbyRequest.builder(bounds, fields)
-            .setIncludedTypes(
-                listOf(
-                    "restaurant",
-                    "cafe",
-                    "coffee_shop",
-                    "movie_theater",
-                    "clothing_store",
-                    "store",
-                    "shopping_mall",
-                    "beauty_salon",
-                    "hair_salon",
-                    "nail_salon",
-                    "tourist_attraction"
-                )
-            )
+            .setIncludedTypes(supportedNearbyTypes.filterNot { it == "massage" })
             .setMaxResultCount(10)
             .build()
 
@@ -140,11 +132,13 @@ class PlacesRepository(context: Context) {
                         address = place.formattedAddress.orEmpty(),
                         latitude = location.latitude,
                         longitude = location.longitude,
-                        primaryType = place.primaryType
+                        primaryType = place.primaryType,
+                        photoMetadata = place.photoMetadatas?.firstOrNull(),
+                        placeTypes = place.placeTypes.orEmpty()
                     )
                 }
 
-                onSuccess(restaurants)
+                onSuccess(restaurants.filter { it.demoQueueType() != null })
             }
             .addOnFailureListener { exception ->
                 onFailure(exception)

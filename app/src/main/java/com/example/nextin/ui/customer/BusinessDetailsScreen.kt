@@ -113,6 +113,13 @@ private fun BusinessDetailsContent(
                     }
                     Text(business.name, style = Headline.copy(fontSize = 32.sp), color = c.ink)
                     Text(business.address, style = Label, color = c.muted)
+                    if (business.address.isNotBlank() || (business.latitude != 0.0 || business.longitude != 0.0)) {
+                        com.example.nextin.ui.components.TonalButton("Directions", {
+                            com.example.nextin.ui.components.openDirections(context, business.name, business.address,
+                                business.latitude, business.longitude,
+                                business.id.takeIf { it.startsWith("google-demo:") }?.removePrefix("google-demo:"))
+                        }, icon = NextInIcons.Navigate, height = 40.dp)
+                    }
                 }
                 Panel(padding = 18.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

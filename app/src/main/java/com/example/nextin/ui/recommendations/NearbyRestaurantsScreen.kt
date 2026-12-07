@@ -2,6 +2,13 @@ package com.example.nextin.ui.recommendations
 
 import androidx.compose.ui.graphics.Color
 import android.Manifest
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import com.google.android.libraries.places.api.Places
+import com.google.android.libraries.places.api.net.FetchPhotoRequest
+import kotlinx.coroutines.tasks.await
 import android.content.pm.PackageManager
 import android.location.Location
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -32,6 +39,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.nextin.data.places.NearbyRestaurant
+import com.example.nextin.data.places.demoQueueType
 import com.example.nextin.ui.components.Banner
 import com.example.nextin.ui.components.EmptyState
 import com.example.nextin.ui.components.Hairline
@@ -51,9 +59,10 @@ import java.util.Locale
 
 @Composable
 fun NearbyRestaurantsScreen(
+    initialQuery: String? = null,
+    queueBusy: Boolean = false,
+    queueError: String? = null,
     onDemoQueue: (NearbyRestaurant) -> Unit,
-    queueBusy: Boolean,
-    queueError: String?,
     model: RecommendationsViewModel = viewModel()
 ) {
     val c = NextIn.colors
@@ -87,6 +96,15 @@ fun NearbyRestaurantsScreen(
             permitted() -> { searchWithoutLocation = false; model.searchAnywhere(searchQuery, useLocation = true) }
             searchPermissionAsked -> { searchWithoutLocation = true; model.searchAnywhere(searchQuery, useLocation = false) }
             else -> searchLauncher.launch(locationPermissions)
+        }
+    }
+
+    LaunchedEffect(initialQuery) {
+        if (!initialQuery.isNullOrBlank()) {
+            searchMode = true
+            searchQuery = initialQuery
+            model.clearResults()
+            search()
         }
     }
 
@@ -144,13 +162,13 @@ fun NearbyRestaurantsScreen(
             if (!searchMode) item {
                 TonalButton("Refresh", { requestNearby() }, Modifier.fillMaxWidth(), container = c.track, content = c.ink)
             }
-            item { Text("Demo queues. Place details from Google.", style = Label.copy(fontSize = 12.sp), color = c.muted) }
+            item { Text("Place details from Google Maps. Demo queues are simulated and not operated by these businesses.", style = Label.copy(fontSize = 12.sp), color = c.muted) }
         } else if (searched && state.error == null) {
             item {
                 EmptyState(
                     NextInIcons.NoResults,
-                    "No places found",
-                    if (searchMode) "Nothing matched \"${searchQuery.trim()}\". Check the spelling and try again." else "No places were found near you.",
+                    "No supported businesses found",
+                    if (searchMode) "Nothing matched \"${searchQuery.trim()}\". Try a restaurant, café, bakery, salon or spa." else "No supported businesses were found near you.",
                     Modifier.padding(top = 40.dp)
                 )
             }
@@ -193,6 +211,20 @@ private fun SearchBox(value: String, onChange: (String) -> Unit, onSearch: () ->
 @Composable
 private fun ResultRow(restaurant: NearbyRestaurant, latitude: Double?, longitude: Double?, busy: Boolean, onOpen: () -> Unit) {
     val c = NextIn.colors
+    val context = LocalContext.current
+    val metadata = restaurant.photoMetadata
+    var bitmap by remember(restaurant.id, metadata) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(restaurant.id, metadata) {
+        if (metadata != null) {
+            try {
+                bitmap = Places.createClient(context.applicationContext).fetchPhoto(
+                    FetchPhotoRequest.builder(metadata).setMaxWidth(240).setMaxHeight(240).build()
+                ).await().bitmap
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) { bitmap = null }
+        }
+    }
     val distance = if (latitude != null && longitude != null) {
         val meters = FloatArray(1)
         Location.distanceBetween(latitude, longitude, restaurant.latitude, restaurant.longitude, meters)
@@ -207,12 +239,39 @@ private fun ResultRow(restaurant: NearbyRestaurant, latitude: Double?, longitude
         Box(
             Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(c.photo),
             contentAlignment = Alignment.Center
-        ) { NIcon(NextInIcons.Image, c.muted, 22.dp) }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(restaurant.name, style = TitleText.copy(fontSize = 15.sp), color = c.ink, maxLines = 1)
-            Text(listOfNotNull(restaurant.address, distance).joinToString(" · "), style = Label, color = c.muted, maxLines = 2)
+        ) {
+            val photo = bitmap
+            if (photo != null) {
+                Image(photo.asImageBitmap(), contentDescription = restaurant.name,
+                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            } else {
+                val icon = when (restaurant.primaryType) {
+                    "cafe", "coffee_shop", "tea_house" -> NextInIcons.Cup
+                    "beauty_salon", "hair_salon", "nail_salon" -> NextInIcons.Scissors
+                    "movie_theater" -> NextInIcons.Film
+                    "store", "shopping_mall", "clothing_store" -> NextInIcons.Store
+                    else -> if (restaurant.primaryType?.contains("restaurant") == true) NextInIcons.Utensils else NextInIcons.Pin
+                }
+                NIcon(icon, c.muted, 22.dp)
+            }
         }
-        TonalButton("Open queue", onOpen, height = 40.dp, enabled = !busy)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(restaurant.name, style = TitleText.copy(fontSize = 15.sp), color = c.ink, maxLines = 2)
+            Text(listOfNotNull(restaurant.address, distance).joinToString(" · "), style = Label, color = c.muted, maxLines = 3)
+            if (bitmap != null) {
+                val attribution = metadata?.attributions.orEmpty()
+                if (attribution.isNotBlank()) Text(android.text.Html.fromHtml(attribution, android.text.Html.FROM_HTML_MODE_LEGACY).toString(), style = Label.copy(fontSize = 10.sp), color = c.muted)
+            }
+        }
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (restaurant.demoQueueType() != null) {
+                TonalButton("Queue", onOpen, height = 40.dp, enabled = !busy, container = c.primary, content = Color.White)
+            }
+            TonalButton("Directions", {
+                com.example.nextin.ui.components.openDirections(context, restaurant.name, restaurant.address,
+                    restaurant.latitude, restaurant.longitude, restaurant.id)
+            }, height = 36.dp)
+        }
     }
 }
 
