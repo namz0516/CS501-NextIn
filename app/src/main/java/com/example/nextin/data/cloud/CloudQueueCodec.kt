@@ -58,12 +58,13 @@ object CloudQueueCodec {
         )
     }
 
-    fun publicRevision(document: DocumentSnapshot): Long {
-        require(document.exists()) { "Staff must sign in once to set up this business." }
-        require(document.data?.keys == setOf("revision")) {
-            "The public queue must be migrated before this app can use it."
+    fun publicEntries(document: DocumentSnapshot): Map<String, Map<String, Any?>> {
+        if (!document.exists()) return emptyMap()
+        val entries = requireNotNull(document.get("entries") as? Map<*, *>)
+        return entries.entries.associate { (id, value) ->
+            requireNotNull(id as? String) to requireNotNull(value as? Map<*, *>)
+                .entries.associate { requireNotNull(it.key as? String) to it.value }
         }
-        return requireNotNull(document.getLong("revision"))
     }
 
     fun business(document: DocumentSnapshot, tables: List<RestaurantTable>? = null): Business {
