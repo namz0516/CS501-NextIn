@@ -168,7 +168,7 @@ Suchir used Codex to troubleshoot the Compose UI test on API 37 and draft the ar
 
 - **Namratha:** Initial architecture, navigation, nearby places, QR, Wear OS, business category filtering, distance-based sorting, category-specific icons, directions, recently viewed businesses and UI improvements
 - **Suchir:** Initial customer and staff UI screens and queue workflows, integrated Firebase Auth, Firestore, and Room, and added queue unit tests and the Compose join-flow test.
-- **Vijay:** Notifications, grace-period reminders and alarms, watch expiry sync, UI redesign, and testing
+- **Vijay:** Notifications, grace-period reminders and alarms, watch expiry sync, UI redesign and refinements, app icon and logo, Nearby improvements, staff dashboard suggestions, QR camera access prompt, backup demo videos, testing and bug fixes
 
 ## Final report
 
