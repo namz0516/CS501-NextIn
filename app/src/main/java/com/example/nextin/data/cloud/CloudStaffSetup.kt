@@ -2,10 +2,8 @@ package com.example.nextin.data.cloud
 
 import com.example.nextin.data.model.Business
 import com.example.nextin.data.model.BusinessType
-import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
-import com.google.firebase.firestore.Transaction
 import kotlinx.coroutines.tasks.await
 
 class CloudStaffSetup(private val firestore: FirebaseFirestore) {
@@ -26,14 +24,12 @@ class CloudStaffSetup(private val firestore: FirebaseFirestore) {
             val publicQueue = transaction.get(publicRef)
             require(saved.exists()) { "Create the business document in Firestore first." }
 
-            if (publicQueue.exists()) CloudQueueCodec.publicRevision(publicQueue)
-
             // Repeated logins must never reset occupied tables or business settings.
             val version = saved.getLong("schemaVersion")
             if (version != null) {
                 require(version == 1L) { "This business uses an unsupported cloud schema." }
                 if (!publicQueue.exists()) {
-                    initializePublicQueue(transaction, publicRef, legacyEntries)
+                    transaction.set(publicRef, mapOf("entries" to legacyEntries, "revision" to 0))
                 }
                 return@runTransaction Unit
             }
@@ -75,7 +71,7 @@ class CloudStaffSetup(private val firestore: FirebaseFirestore) {
             ))
 
             if (!publicQueue.exists()) {
-                initializePublicQueue(transaction, publicRef, legacyEntries)
+                transaction.set(publicRef, mapOf("entries" to legacyEntries, "revision" to 0))
             }
 
             business.tables.forEachIndexed { index, table ->
@@ -87,16 +83,5 @@ class CloudStaffSetup(private val firestore: FirebaseFirestore) {
             }
             Unit
         }.await()
-    }
-
-    private fun initializePublicQueue(
-        transaction: Transaction,
-        publicRef: DocumentReference,
-        legacyEntries: Map<String, Map<String, Any?>>
-    ) {
-        transaction.set(publicRef, mapOf("revision" to 0))
-        for ((entryId, publicData) in legacyEntries) {
-            transaction.set(publicRef.collection("entries").document(entryId), publicData)
-        }
     }
 }

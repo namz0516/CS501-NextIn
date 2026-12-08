@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.google.android.libraries.places.api.Places
 import com.example.nextin.data.places.PlacesRepository
 import com.google.android.libraries.places.api.model.Place
+import com.google.android.libraries.places.api.model.PhotoMetadata
 import com.google.android.libraries.places.api.net.FetchPlaceRequest
 import com.google.android.libraries.places.api.net.FetchPhotoRequest
 import kotlinx.coroutines.tasks.await
@@ -54,6 +55,7 @@ import com.example.nextin.ui.components.Hairline
 import com.example.nextin.ui.components.Monogram
 import com.example.nextin.ui.components.NIcon
 import com.example.nextin.ui.components.Panel
+import com.example.nextin.ui.components.PhotoAttribution
 import com.example.nextin.ui.components.Pill
 import com.example.nextin.ui.components.ProgressRing
 import com.example.nextin.ui.components.ordinal
@@ -351,7 +353,7 @@ private fun RecentPlaceCard(business: Business, modifier: Modifier, onClick: () 
     val c = NextIn.colors
     val context = LocalContext.current
     var bitmap by remember(business.id) { mutableStateOf<Bitmap?>(null) }
-    var attribution by remember(business.id) { mutableStateOf("") }
+    var photoMetadata by remember(business.id) { mutableStateOf<PhotoMetadata?>(null) }
     LaunchedEffect(business.id) {
         if (Places.isInitialized()) try {
             val client = PlacesRepository.client(context)
@@ -359,7 +361,7 @@ private fun RecentPlaceCard(business: Business, modifier: Modifier, onClick: () 
             val metadata = client.fetchPlace(request).await().place.photoMetadatas?.firstOrNull()
             if (metadata != null) {
                 bitmap = client.fetchPhoto(FetchPhotoRequest.builder(metadata).setMaxWidth(320).setMaxHeight(240).build()).await().bitmap
-                attribution = metadata.attributions.orEmpty()
+                photoMetadata = metadata
             }
         } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
         catch (_: Exception) { bitmap = null }
@@ -377,7 +379,7 @@ private fun RecentPlaceCard(business: Business, modifier: Modifier, onClick: () 
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(business.name, style = TitleText.copy(fontSize = 15.sp), color = c.ink, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(typeLabel(business), style = Label, color = c.muted)
-            if (bitmap != null && attribution.isNotBlank()) Text(android.text.Html.fromHtml(attribution, android.text.Html.FROM_HTML_MODE_LEGACY).toString(), style = Label.copy(fontSize = 10.sp), color = c.muted)
+            if (bitmap != null) photoMetadata?.let { PhotoAttribution(it) }
         }
     }
 }
