@@ -7,7 +7,6 @@ data class NearbyRestaurant(
     val latitude: Double,
     val longitude: Double,
     val primaryType: String? = null,
-    val photoMetadata: com.google.android.libraries.places.api.model.PhotoMetadata? = null,
     val placeTypes: List<String> = emptyList()
 )
 

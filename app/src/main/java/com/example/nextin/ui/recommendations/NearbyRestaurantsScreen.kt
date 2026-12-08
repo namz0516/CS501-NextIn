@@ -2,13 +2,6 @@ package com.example.nextin.ui.recommendations
 
 import androidx.compose.ui.graphics.Color
 import android.Manifest
-import android.graphics.Bitmap
-import androidx.compose.foundation.Image
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import com.example.nextin.data.places.PlacesRepository
-import com.google.android.libraries.places.api.net.FetchPhotoRequest
-import kotlinx.coroutines.tasks.await
 import android.content.pm.PackageManager
 import android.location.Location
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -47,7 +40,6 @@ import com.example.nextin.ui.components.EmptyState
 import com.example.nextin.ui.components.Hairline
 import com.example.nextin.ui.components.NIcon
 import com.example.nextin.ui.components.Panel
-import com.example.nextin.ui.components.PhotoAttribution
 import com.example.nextin.ui.components.PrimaryButton
 import com.example.nextin.ui.components.Segmented
 import com.example.nextin.ui.components.Skeleton
@@ -215,19 +207,6 @@ private fun SearchBox(value: String, onChange: (String) -> Unit, onSearch: () ->
 private fun ResultRow(restaurant: NearbyRestaurant, latitude: Double?, longitude: Double?, busy: Boolean, onOpen: () -> Unit) {
     val c = NextIn.colors
     val context = LocalContext.current
-    val metadata = restaurant.photoMetadata
-    var bitmap by remember(restaurant.id, metadata) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(restaurant.id, metadata) {
-        if (metadata != null) {
-            try {
-                bitmap = PlacesRepository.client(context).fetchPhoto(
-                    FetchPhotoRequest.builder(metadata).setMaxWidth(240).setMaxHeight(240).build()
-                ).await().bitmap
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (_: Exception) { bitmap = null }
-        }
-    }
     val distance = if (latitude != null && longitude != null) {
         val meters = FloatArray(1)
         Location.distanceBetween(latitude, longitude, restaurant.latitude, restaurant.longitude, meters)
@@ -243,25 +222,18 @@ private fun ResultRow(restaurant: NearbyRestaurant, latitude: Double?, longitude
             Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(c.photo),
             contentAlignment = Alignment.Center
         ) {
-            val photo = bitmap
-            if (photo != null) {
-                Image(photo.asImageBitmap(), contentDescription = restaurant.name,
-                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            } else {
-                val icon = when (restaurant.primaryType) {
-                    "cafe", "coffee_shop", "tea_house" -> NextInIcons.Cup
-                    "beauty_salon", "hair_salon", "nail_salon" -> NextInIcons.Scissors
-                    "movie_theater" -> NextInIcons.Film
-                    "store", "shopping_mall", "clothing_store" -> NextInIcons.Store
-                    else -> if (restaurant.primaryType?.contains("restaurant") == true) NextInIcons.Utensils else NextInIcons.Pin
-                }
-                NIcon(icon, c.muted, 22.dp)
+            val icon = when (restaurant.primaryType) {
+                "cafe", "coffee_shop", "tea_house" -> NextInIcons.Cup
+                "beauty_salon", "hair_salon", "nail_salon" -> NextInIcons.Scissors
+                "movie_theater" -> NextInIcons.Film
+                "store", "shopping_mall", "clothing_store" -> NextInIcons.Store
+                else -> if (restaurant.primaryType?.contains("restaurant") == true) NextInIcons.Utensils else NextInIcons.Pin
             }
+            NIcon(icon, c.muted, 22.dp)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(restaurant.name, style = TitleText.copy(fontSize = 15.sp), color = c.ink, maxLines = 2)
             Text(listOfNotNull(distance, shortAddress(restaurant.address).takeIf { it.isNotBlank() }).joinToString(" · "), style = Label, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (bitmap != null) metadata?.let { PhotoAttribution(it) }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CircleButton(NextInIcons.Navigate, "Directions to ${restaurant.name}", {

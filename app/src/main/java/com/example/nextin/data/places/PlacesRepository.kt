@@ -39,8 +39,7 @@ class PlacesRepository(context: Context) {
             Place.Field.FORMATTED_ADDRESS,
             Place.Field.LOCATION,
             Place.Field.PRIMARY_TYPE,
-            Place.Field.TYPES,
-            Place.Field.PHOTO_METADATAS
+            Place.Field.TYPES
         )
         val builder = SearchByTextRequest.builder(query, fields)
             .setMaxResultCount(20)
@@ -62,7 +61,6 @@ class PlacesRepository(context: Context) {
                         latitude = location.latitude,
                         longitude = location.longitude,
                         primaryType = place.primaryType,
-                        photoMetadata = place.photoMetadatas?.firstOrNull(),
                         placeTypes = place.placeTypes.orEmpty()
                     )
                 }
@@ -121,8 +119,7 @@ class PlacesRepository(context: Context) {
             Place.Field.FORMATTED_ADDRESS,
             Place.Field.LOCATION,
             Place.Field.PRIMARY_TYPE,
-            Place.Field.TYPES,
-            Place.Field.PHOTO_METADATAS
+            Place.Field.TYPES
         )
 
         val request = SearchNearbyRequest.builder(bounds, fields)
@@ -144,7 +141,6 @@ class PlacesRepository(context: Context) {
                         latitude = location.latitude,
                         longitude = location.longitude,
                         primaryType = place.primaryType,
-                        photoMetadata = place.photoMetadatas?.firstOrNull(),
                         placeTypes = place.placeTypes.orEmpty()
                     )
                 }

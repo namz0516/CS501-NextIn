@@ -1,20 +1,8 @@
 package com.example.nextin.ui.customer
 
-import android.graphics.Bitmap
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import com.google.android.libraries.places.api.Places
-import com.example.nextin.data.places.PlacesRepository
-import com.google.android.libraries.places.api.model.Place
-import com.google.android.libraries.places.api.model.PhotoMetadata
-import com.google.android.libraries.places.api.net.FetchPlaceRequest
-import com.google.android.libraries.places.api.net.FetchPhotoRequest
-import kotlinx.coroutines.tasks.await
 import com.example.nextin.ui.components.TonalButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -55,7 +43,6 @@ import com.example.nextin.ui.components.Hairline
 import com.example.nextin.ui.components.Monogram
 import com.example.nextin.ui.components.NIcon
 import com.example.nextin.ui.components.Panel
-import com.example.nextin.ui.components.PhotoAttribution
 import com.example.nextin.ui.components.Pill
 import com.example.nextin.ui.components.ProgressRing
 import com.example.nextin.ui.components.ordinal
@@ -351,35 +338,17 @@ private fun GlassBusinessCard(
 @Composable
 private fun RecentPlaceCard(business: Business, modifier: Modifier, onClick: () -> Unit) {
     val c = NextIn.colors
-    val context = LocalContext.current
-    var bitmap by remember(business.id) { mutableStateOf<Bitmap?>(null) }
-    var photoMetadata by remember(business.id) { mutableStateOf<PhotoMetadata?>(null) }
-    LaunchedEffect(business.id) {
-        if (Places.isInitialized()) try {
-            val client = PlacesRepository.client(context)
-            val request = FetchPlaceRequest.builder(business.id.removePrefix("google-demo:"), listOf(Place.Field.PHOTO_METADATAS)).build()
-            val metadata = client.fetchPlace(request).await().place.photoMetadatas?.firstOrNull()
-            if (metadata != null) {
-                bitmap = client.fetchPhoto(FetchPhotoRequest.builder(metadata).setMaxWidth(320).setMaxHeight(240).build()).await().bitmap
-                photoMetadata = metadata
-            }
-        } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-        catch (_: Exception) { bitmap = null }
-    }
     val shape = RoundedCornerShape(24.dp)
     Column(modifier.shadow(8.dp, shape).clip(shape)
         .background(if (c.dark) Color(0xFF245762) else Color(0xFFD8EDF2))
         .border(1.dp, c.primary.copy(alpha = 0.4f), shape)
         .clickable(role = Role.Button, onClick = onClick)) {
         Box(Modifier.fillMaxWidth().height(100.dp).background(c.photo), contentAlignment = Alignment.Center) {
-            val photo = bitmap
-            if (photo != null) Image(photo.asImageBitmap(), business.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else NIcon(typeIcon(business.type), c.primaryText, 32.dp)
+            NIcon(typeIcon(business.type), c.primaryText, 32.dp)
         }
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(business.name, style = TitleText.copy(fontSize = 15.sp), color = c.ink, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(typeLabel(business), style = Label, color = c.muted)
-            if (bitmap != null) photoMetadata?.let { PhotoAttribution(it) }
         }
     }
 }
