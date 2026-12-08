@@ -16,7 +16,7 @@ NextIn is a virtual queue app for customers and business staff, built with Kotli
 - Scheduled grace-period reminders while the app is in the background
 - Nearby places and place search using the Google Places API
 - Business category filtering to prevent unsupported places from being treated as queue-enabled businesses
-- Business photographs using Google Places with fallback icons
+- - Category specific icons for businesses found through Google Places
 - Directions to businesses using an external mapping application
 - Recently viewed businesses
 - Local demonstration queues for supported businesses found through Google Places
@@ -143,7 +143,7 @@ The team added shared queues through Firebase, Google Places, QR joining, the We
 
 ### Final Project
 
-The final version includes a redesigned UI, recently viewed businesses, business category filtering, distance-based sorting, business photographs and directions. Customers can discover supported businesses through Google Places and try local demonstration queues for businesses that aren't registered with NextIn
+The final version includes a redesigned UI, recently viewed businesses, business category filtering, distance-based sorting, category-specific icons and directions. Customers can discover supported businesses through Google Places and try local demonstration queues for businesses that aren't registered with NextIn
 
 ## Attribution and licenses
 
@@ -162,11 +162,11 @@ Lecture slides, ChatGPT, and Claude were used for our app, specifically for:
 
 AI usage was reviewed and each module's functions' purpose and behaviour was understood. Generated code was heavily modified and adapted to fit our app but the design decisions and project requirements were solely ours.
 
-Suchir used Codex to troubleshoot the Compose UI test on API 37 and draft the architecture diagram. Namratha used ChatGPT and a GitHub repository to implement her features
+Suchir used Codex to troubleshoot the Compose UI test on API 37 and draft the architecture diagram. Namratha used ChatGPT for syntax assistance and a GitHub repository to implement her features.
 
 ## Contributions
 
-- **Namratha:** Initial architecture, navigation, nearby places, QR, Wear OS, business category filtering, distance-based sorting, business photographs, directions, recently viewed businesses and UI improvements
+- **Namratha:** Initial architecture, navigation, nearby places, QR, Wear OS, business category filtering, distance-based sorting, category-specific icons, directions, recently viewed businesses and UI improvements
 - **Suchir:** Initial customer and staff UI screens and queue workflows, integrated Firebase Auth, Firestore, and Room, and added queue unit tests and the Compose join-flow test.
 - **Vijay:** Notifications, grace-period reminders and alarms, watch expiry sync, UI redesign, and testing
 
@@ -174,4 +174,4 @@ Suchir used Codex to troubleshoot the Compose UI test on API 37 and draft the ar
 
 The final project report covers the application architecture, technical implementation, testing, quality, security, accessibility and responsible AI usage.
 
-[NextIn Final Report](NextIn_Final_Report.docx)
+[NextIn Final Report](NextIn_Final_Report.pdf)
