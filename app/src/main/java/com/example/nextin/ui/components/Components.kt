@@ -2,6 +2,7 @@ package com.example.nextin.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,6 +59,10 @@ import com.example.nextin.ui.theme.NextIn
 import com.example.nextin.ui.theme.NextInIcons
 import com.example.nextin.ui.theme.Overline
 import com.example.nextin.ui.theme.TitleText
+import com.example.nextin.ui.theme.ColourBlindOff
+import com.example.nextin.ui.theme.ColourBlindOffDark
+import com.example.nextin.ui.theme.ColourBlindOn
+import com.example.nextin.ui.theme.ColourBlindOnDark
 import androidx.compose.foundation.text.KeyboardOptions
 
 @Composable
@@ -525,5 +530,61 @@ fun TypeTile(type: com.example.nextin.data.model.BusinessType, container: Color,
         contentAlignment = Alignment.Center
     ) {
         NIcon(typeIcon(type), content, size * 0.46f)
+    }
+}
+
+@Composable
+fun ColourBlindIcon(size: Dp = 20.dp) {
+    val c = NextIn.colors
+    val on = if (c.dark) ColourBlindOnDark else ColourBlindOn
+    val off = if (c.dark) ColourBlindOffDark else ColourBlindOff
+    Canvas(Modifier.size(size)) {
+        drawArc(on, 90f, 180f, true)
+        drawArc(off, 270f, 180f, true)
+    }
+}
+
+@Composable
+fun ColourBlindRow(
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    hint: String? = null,
+    showTile: Boolean = true
+) {
+    val c = NextIn.colors
+    val on = if (c.dark) ColourBlindOnDark else ColourBlindOn
+    val off = if (c.dark) ColourBlindOffDark else ColourBlindOff
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, onValueChange = onChange, role = Role.Switch)
+            .padding(horizontal = if (showTile) 16.dp else 4.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (showTile) {
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(c.track), contentAlignment = Alignment.Center) {
+                ColourBlindIcon()
+            }
+        } else {
+            ColourBlindIcon(18.dp)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Colour-blind mode", style = TitleText.copy(fontSize = 15.sp), color = c.ink)
+            if (hint != null) Text(hint, style = Label.copy(fontSize = 12.sp), color = c.muted)
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = on,
+                checkedThumbColor = Color.White,
+                checkedBorderColor = Color.Transparent,
+                uncheckedTrackColor = off,
+                uncheckedThumbColor = Color.White,
+                uncheckedBorderColor = Color.Transparent
+            )
+        )
     }
 }

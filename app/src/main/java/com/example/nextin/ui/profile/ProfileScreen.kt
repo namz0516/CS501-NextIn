@@ -1,5 +1,6 @@
 package com.example.nextin.ui.profile
 
+import androidx.compose.ui.graphics.Color
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.background
@@ -22,6 +23,7 @@ import com.example.nextin.data.model.QueueEntry
 import com.example.nextin.data.model.QueueStatus
 import com.example.nextin.notifications.AlertScheduler
 import com.example.nextin.notifications.QueueNotifier
+import com.example.nextin.ui.components.ColourBlindRow
 import com.example.nextin.ui.components.Hairline
 import com.example.nextin.ui.components.Monogram
 import com.example.nextin.ui.components.TypeTile
@@ -49,6 +51,8 @@ fun ProfileScreen(
     inQueue: Boolean,
     themeMode: ThemeMode,
     onThemeChange: (ThemeMode) -> Unit,
+    colourBlind: Boolean,
+    onColourBlindChange: (Boolean) -> Unit,
     onJoinAgain: (String) -> Unit,
     onStaff: () -> Unit
 ) {
@@ -65,7 +69,7 @@ fun ProfileScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .background(c.background)
+            .background(Color.Transparent)
             .verticalScroll(rememberScrollState())
             .statusBarsPadding()
             .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 120.dp),
@@ -120,6 +124,9 @@ fun ProfileScreen(
             onSelect = { onThemeChange(ThemeMode.entries[it]) },
             modifier = Modifier.fillMaxWidth()
         )
+        Panel {
+            ColourBlindRow(colourBlind, onColourBlindChange)
+        }
 
         Spacer(Modifier.height(4.dp))
         Panel {

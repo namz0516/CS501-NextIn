@@ -2,147 +2,95 @@ package com.example.nextin.ui.welcome
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.ui.res.painterResource
-import com.example.nextin.R
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.nextin.ui.components.NIcon
-import com.example.nextin.ui.components.OutlineButton
-import com.example.nextin.ui.components.OverlineText
-import com.example.nextin.ui.components.PrimaryButton
-import com.example.nextin.ui.theme.BodyL
-import com.example.nextin.ui.theme.Headline
-import com.example.nextin.ui.theme.Label
-import com.example.nextin.ui.theme.NextIn
-import com.example.nextin.ui.theme.NextInIcons
-import com.example.nextin.ui.theme.TitleL
-import com.example.nextin.ui.theme.TitleText
+import com.example.nextin.R
+import com.example.nextin.ui.components.*
+import com.example.nextin.ui.theme.*
 
 @Composable
-fun WelcomeScreen(onCustomerClick: () -> Unit, onStaffClick: () -> Unit, onScanQr: () -> Unit) {
+fun WelcomeScreen(
+    onCustomerClick: () -> Unit,
+    onStaffClick: () -> Unit,
+    onScanQr: () -> Unit,
+    colourBlind: Boolean,
+    onColourBlindChange: (Boolean) -> Unit
+) {
     val c = NextIn.colors
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    val titles = listOf("Your time.", "Find your", "Join the queue.", "Enjoy your time.")
+    val accents = listOf("Your turn.", "favourite place.", "Skip the line.", "We'll call you.")
+    val descriptions = listOf(
+        "Save your spot virtually and spend less time standing in line.",
+        "Discover nearby restaurants and find a place to visit.",
+        "Join a participating business or scan its QR code. Track your position as you wait.",
+        "Check your queue status and get notified when it's your turn."
+    )
+    val icons = listOf(NextInIcons.Clock, NextInIcons.Store, NextInIcons.Ticket, NextInIcons.Bell)
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(c.background)
-            .systemBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(28.dp)
+        Modifier.fillMaxSize().background(Color.Transparent).systemBarsPadding()
+            .verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Image(
                 painter = painterResource(if (c.dark) R.drawable.logo_dark else R.drawable.logo_light),
                 contentDescription = null,
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(36.dp)
             )
             Spacer(Modifier.width(10.dp))
-            Text("NextIn", style = TitleL.copy(fontSize = 20.sp), color = c.ink, modifier = Modifier.weight(1f))
-            Text(
-                "For businesses",
-                style = Label,
-                color = c.ink,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(c.track)
-                    .clickable(role = Role.Button, onClick = onStaffClick)
-                    .padding(horizontal = 14.dp, vertical = 9.dp)
-            )
+            Text("nextin.", style = Headline, color = c.primaryText, modifier = Modifier.weight(1f))
+            QuietButton("Skip", c.muted, onCustomerClick)
         }
-
-        Box(Modifier.fillMaxWidth().height(300.dp)) {
-            Box(
-                Modifier
-                    .padding(horizontal = 18.dp)
-                    .padding(top = 26.dp)
-                    .fillMaxWidth()
-                    .height(190.dp)
-                    .rotate(-4f)
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(c.surface)
-                    .border(1.dp, c.border, RoundedCornerShape(28.dp))
-            )
-            Column(
-                modifier = Modifier
-                    .padding(top = 40.dp)
-                    .fillMaxWidth()
-                    .shadow(20.dp, RoundedCornerShape(28.dp), ambientColor = c.primary, spotColor = c.primary)
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(c.primary)
-                    .padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { OverlineText("In queue", Color.White, dot = Color.White) }
-                    Text("Olive & Ember", style = Label, color = Color.White)
-                }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                    Row(Modifier.weight(1f), verticalAlignment = Alignment.Bottom) {
-                        Text("3rd", style = Headline.copy(fontSize = 64.sp, lineHeight = 60.sp), color = Color.White)
-                        Spacer(Modifier.width(6.dp))
-                        Text("in queue", style = TitleText.copy(fontSize = 15.sp), color = Color.White, modifier = Modifier.padding(bottom = 8.dp))
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("12 min", style = TitleL, color = Color.White)
-                        Text("Ready around 8:04 PM", style = Label, color = Color.White)
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    repeat(6) { index ->
-                        Box(
-                            Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp))
-                                .background(if (index < 4) Color.White else Color.White.copy(alpha = 0.3f))
-                        )
-                    }
-                }
+        Box(Modifier.fillMaxWidth().height(250.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(224.dp).background(c.primarySoft, CircleShape))
+            Box(Modifier.align(Alignment.Center).offset(x = 84.dp, y = (-70).dp)
+                .size(54.dp).background(Color(0xFFC65D68), CircleShape), contentAlignment = Alignment.Center) {
+                NIcon(NextInIcons.Check, Color(0xFF171E23), 26.dp)
             }
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 12.dp)
-                    .shadow(12.dp, RoundedCornerShape(20.dp))
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(c.surface)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Box(
-                    Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(c.success),
-                    contentAlignment = Alignment.Center
-                ) { NIcon(NextInIcons.Check, c.onSuccess, 18.dp) }
-                Column {
-                    Text("It's your turn", style = TitleText.copy(fontSize = 14.sp), color = c.ink)
-                    Text("5 min to check in", style = Label.copy(fontSize = 12.sp), color = c.muted)
-                }
+            Box(Modifier.size(148.dp).background(c.primary, RoundedCornerShape(40.dp)), contentAlignment = Alignment.Center) {
+                NIcon(icons[page], c.onPrimary, 76.dp)
+            }
+            Box(Modifier.align(Alignment.Center).offset(x = (-78).dp, y = 80.dp)
+                .size(48.dp).background(c.surface, CircleShape), contentAlignment = Alignment.Center) {
+                NIcon(NextInIcons.Chevron, c.primaryText, 24.dp)
             }
         }
-
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Join the queue from anywhere", style = Headline.copy(fontSize = 38.sp, lineHeight = 42.sp), color = c.ink)
-            Text("Save your spot and get notified when it's your turn.", style = BodyL, color = c.muted)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(titles[page], style = Headline.copy(fontSize = 38.sp, lineHeight = 44.sp), color = c.ink)
+            Text(accents[page], style = Headline.copy(fontSize = 38.sp, lineHeight = 44.sp), color = c.accentText)
+            Spacer(Modifier.height(8.dp))
+            Text(descriptions[page], style = BodyL, color = c.muted)
         }
-
-
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            PrimaryButton("Get started", onCustomerClick)
-            OutlineButton("Scan a QR code", onScanQr, Modifier.fillMaxWidth(), icon = NextInIcons.Qr)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            repeat(titles.size) { index ->
+                Box(Modifier.width(if (index == page) 28.dp else 8.dp).height(8.dp)
+                    .background(if (index == page) c.primary else c.inputBorder, CircleShape))
+            }
         }
+        PrimaryButton(if (page == titles.lastIndex) "Get started" else "Continue", {
+            if (page == titles.lastIndex) onCustomerClick() else page++
+        })
+        if (page > 0) QuietButton("Back", c.muted, { page-- }, Modifier.fillMaxWidth())
+        OutlineButton("Scan a QR code", onScanQr, Modifier.fillMaxWidth(), icon = NextInIcons.Qr)
+        QuietButton("For businesses", c.primaryText, onStaffClick, Modifier.fillMaxWidth())
+        ColourBlindRow(
+            checked = colourBlind,
+            onChange = onColourBlindChange,
+            hint = "You can change this later in Profile.",
+            showTile = false
+        )
     }
 }

@@ -5,6 +5,7 @@ import android.util.Log
 import com.example.nextin.data.model.QueueSnapshot
 import com.example.nextin.data.model.QueueStatus
 import com.example.nextin.domain.queue.QueuePolicy
+import com.example.nextin.ui.theme.ThemeSettings
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.wearable.DataItem
 import com.google.android.gms.wearable.PutDataMapRequest
@@ -12,7 +13,8 @@ import com.google.android.gms.wearable.Wearable
 
 /** The phone is the source of truth, the watch only receives a summary. */
 class PhoneQueueSync(context: Context) {
-    private val client = Wearable.getDataClient(context.applicationContext)
+    private val appContext = context.applicationContext
+    private val client = Wearable.getDataClient(appContext)
     private var lastPayload: String? = null
 
     //look through all entries and display the active or expired status one
@@ -38,7 +40,8 @@ class PhoneQueueSync(context: Context) {
             entry.calledAtMillis + business.settings.gracePeriodMinutes * 60_000L - serverOffsetMillis
         } else 0L
         val confirmed = entry?.confirmedArrival == true
-        val payload = "$status|$name|$ahead|${entry?.id.orEmpty()}|$waitMinutes|${deadline / 1000}|$confirmed"
+        val colourBlind = ThemeSettings.get(appContext).colourBlind.value
+        val payload = "$status|$name|$ahead|${entry?.id.orEmpty()}|$waitMinutes|${deadline / 1000}|$confirmed|$colourBlind"
         if (payload == lastPayload) return null
         lastPayload = payload
 
@@ -54,6 +57,7 @@ class PhoneQueueSync(context: Context) {
             dataMap.putLong("remaining", if (deadline > 0L) (deadline - System.currentTimeMillis()).coerceAtLeast(0L) else 0L)
             dataMap.putBoolean("confirmed", confirmed)
             dataMap.putInt("graceMinutes", business?.settings?.gracePeriodMinutes ?: 0)
+            dataMap.putBoolean("colourBlind", colourBlind)
         }.asPutDataRequest().setUrgent()
         return client.putDataItem(request).addOnFailureListener { error ->
             lastPayload = null //to avoid repeatedly sending identical info

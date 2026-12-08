@@ -88,7 +88,7 @@ fun QueueStatusScreen(
     var confirmLeave by rememberSaveable(entry?.id) { mutableStateOf(false) }
 
     if (entry == null || business == null) {
-        Column(Modifier.fillMaxSize().background(c.background).statusBarsPadding().padding(20.dp)) {
+        Column(Modifier.fillMaxSize().background(Color.Transparent).statusBarsPadding().padding(20.dp)) {
             Text("My queue", style = Headline, color = c.ink)
             EmptyState(
                 NextInIcons.Ticket,
@@ -119,7 +119,7 @@ fun QueueStatusScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(c.background)
+            .background(Color.Transparent)
             .verticalScroll(rememberScrollState())
             .statusBarsPadding()
             .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 120.dp),

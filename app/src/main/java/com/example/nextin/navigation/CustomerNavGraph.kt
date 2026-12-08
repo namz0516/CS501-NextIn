@@ -2,6 +2,10 @@ package com.example.nextin.navigation
 
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.example.nextin.data.places.RecentPlaces
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -47,7 +51,11 @@ fun NavGraphBuilder.customerNavGraph(
     fun profileName(snapshot: QueueSnapshot): String =
         (queueViewModel.currentEntry(snapshot) ?: queueViewModel.history(snapshot).firstOrNull())?.name.orEmpty()
 
-    composable(Routes.CUSTOMER) {
+    composable(Routes.CUSTOMER) { homeEntry ->
+        val context = LocalContext.current
+        val recent = remember(context) { RecentPlaces(context) }
+        val recentIds by recent.ids.collectAsStateWithLifecycle(initialValue = emptyList())
+        val scope = rememberCoroutineScope()
         val connected by queueViewModel.connected.collectAsStateWithLifecycle()
         val snapshot by queueViewModel.state.collectAsStateWithLifecycle()
         val active = queueViewModel.activeEntry(snapshot)
@@ -56,6 +64,13 @@ fun NavGraphBuilder.customerNavGraph(
         CustomerHomeScreen(
             connected = connected,
             businesses = snapshot.businesses,
+            recentIds = recentIds,
+            onClearRecent = { scope.launch { recent.clear() } },
+            onExplore = { navController.openTab(Tab.NEARBY) },
+            onSearch = { query ->
+                homeEntry.savedStateHandle["discover_search"] = query
+                navController.openTab(Tab.NEARBY)
+            },
             entries = snapshot.entries,
             activeEntry = active,
             activePosition = positionOf(active, snapshot),
@@ -70,10 +85,14 @@ fun NavGraphBuilder.customerNavGraph(
         )
     }
 
-    composable(Routes.NEARBY) {
+    composable(Routes.NEARBY) { nearbyEntry ->
+        val home = remember(nearbyEntry) { runCatching { navController.getBackStackEntry(Routes.CUSTOMER) }.getOrNull() }
+        val initialQuery = remember { home?.savedStateHandle?.get<String>("discover_search") }
+        LaunchedEffect(initialQuery) { if (initialQuery != null) home?.savedStateHandle?.remove<String>("discover_search") }
         val busy by queueViewModel.busy.collectAsStateWithLifecycle()
         val error by queueViewModel.error.collectAsStateWithLifecycle()
         NearbyRestaurantsScreen(
+            initialQuery = initialQuery,
             queueBusy = busy,
             queueError = error,
             onDemoQueue = { restaurant ->
@@ -91,6 +110,10 @@ fun NavGraphBuilder.customerNavGraph(
         val snapshot by queueViewModel.state.collectAsStateWithLifecycle()
         val id = backStackEntry.arguments?.getString("businessId")
         val business = snapshot.businesses.firstOrNull { it.id == id }
+
+        val context = LocalContext.current
+        val recent = remember(context) { RecentPlaces(context) }
+        LaunchedEffect(business?.id) { business?.id?.let { recent.record(it) } }
 
         BusinessDetailsScreen(
             business = business,
@@ -176,6 +199,7 @@ fun NavGraphBuilder.customerNavGraph(
         val snapshot by queueViewModel.state.collectAsStateWithLifecycle()
         val themeSettings = ThemeSettings.get(LocalContext.current)
         val themeMode by themeSettings.mode.collectAsStateWithLifecycle()
+        val colourBlind by themeSettings.colourBlind.collectAsStateWithLifecycle()
         ProfileScreen(
             name = profileName(snapshot),
             history = queueViewModel.history(snapshot),
@@ -183,6 +207,8 @@ fun NavGraphBuilder.customerNavGraph(
             inQueue = queueViewModel.activeEntry(snapshot) != null,
             themeMode = themeMode,
             onThemeChange = { themeSettings.set(it) },
+            colourBlind = colourBlind,
+            onColourBlindChange = { themeSettings.setColourBlind(it) },
             onJoinAgain = { businessId -> navController.navigate(Routes.joinQueue(businessId)) },
             onStaff = { navController.navigate(Routes.STAFF) }
         )

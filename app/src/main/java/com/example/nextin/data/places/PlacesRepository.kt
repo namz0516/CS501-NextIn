@@ -7,13 +7,23 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.android.libraries.places.api.Places
 import com.google.android.libraries.places.api.model.Place
 import com.google.android.libraries.places.api.model.CircularBounds
+import com.google.android.libraries.places.api.net.PlacesClient
 import com.google.android.libraries.places.api.net.SearchNearbyRequest
 import com.google.android.libraries.places.api.net.SearchByTextRequest
 
 class PlacesRepository(context: Context) {
 
-    private val placesClient =
-        Places.createClient(context.applicationContext)
+    private val placesClient = client(context)
+
+    companion object {
+        @Volatile
+        private var shared: PlacesClient? = null
+
+        fun client(context: Context): PlacesClient =
+            shared ?: synchronized(this) {
+                shared ?: Places.createClient(context.applicationContext).also { shared = it }
+            }
+    }
 
     //Search for businesses using a text query
     fun searchRestaurantsAnywhere(
@@ -28,7 +38,9 @@ class PlacesRepository(context: Context) {
             Place.Field.DISPLAY_NAME,
             Place.Field.FORMATTED_ADDRESS,
             Place.Field.LOCATION,
-            Place.Field.PRIMARY_TYPE
+            Place.Field.PRIMARY_TYPE,
+            Place.Field.TYPES,
+            Place.Field.PHOTO_METADATAS
         )
         val builder = SearchByTextRequest.builder(query, fields)
             .setMaxResultCount(20)
@@ -49,12 +61,14 @@ class PlacesRepository(context: Context) {
                         address = place.formattedAddress.orEmpty(),
                         latitude = location.latitude,
                         longitude = location.longitude,
-                        primaryType = place.primaryType
+                        primaryType = place.primaryType,
+                        photoMetadata = place.photoMetadatas?.firstOrNull(),
+                        placeTypes = place.placeTypes.orEmpty()
                     )
                 }
                 // Rank name relevance before distance. "Share Tea" and "Sharetea"
                 // normalize to the same name, so unrelated tea shops rank lower.
-                val sorted = results.sortedWith(
+                val sorted = results.filter { it.demoQueueType() != null }.sortedWith(
                     compareBy<NearbyRestaurant> { nameMatchRank(query, it.name) }
                         .thenBy { restaurant ->
                             if (latitude != null && longitude != null) {
@@ -106,25 +120,14 @@ class PlacesRepository(context: Context) {
             Place.Field.DISPLAY_NAME,
             Place.Field.FORMATTED_ADDRESS,
             Place.Field.LOCATION,
-            Place.Field.PRIMARY_TYPE
+            Place.Field.PRIMARY_TYPE,
+            Place.Field.TYPES,
+            Place.Field.PHOTO_METADATAS
         )
 
         val request = SearchNearbyRequest.builder(bounds, fields)
-            .setIncludedTypes(
-                listOf(
-                    "restaurant",
-                    "cafe",
-                    "coffee_shop",
-                    "movie_theater",
-                    "clothing_store",
-                    "store",
-                    "shopping_mall",
-                    "beauty_salon",
-                    "hair_salon",
-                    "nail_salon",
-                    "tourist_attraction"
-                )
-            )
+            .setIncludedTypes(supportedNearbyTypes.filterNot { it == "massage" })
+            .setRankPreference(SearchNearbyRequest.RankPreference.DISTANCE)
             .setMaxResultCount(10)
             .build()
 
@@ -140,11 +143,17 @@ class PlacesRepository(context: Context) {
                         address = place.formattedAddress.orEmpty(),
                         latitude = location.latitude,
                         longitude = location.longitude,
-                        primaryType = place.primaryType
+                        primaryType = place.primaryType,
+                        photoMetadata = place.photoMetadatas?.firstOrNull(),
+                        placeTypes = place.placeTypes.orEmpty()
                     )
                 }
 
-                onSuccess(restaurants)
+                onSuccess(
+                    restaurants
+                        .filter { it.demoQueueType() != null }
+                        .sortedBy { distanceMeters(latitude, longitude, it.latitude, it.longitude) }
+                )
             }
             .addOnFailureListener { exception ->
                 onFailure(exception)

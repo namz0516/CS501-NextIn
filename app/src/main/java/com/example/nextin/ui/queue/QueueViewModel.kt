@@ -9,7 +9,10 @@ import com.example.nextin.data.local.RoomQueueStore
 import com.example.nextin.data.model.*
 import com.example.nextin.data.repository.LocalQueueRepository
 import com.example.nextin.data.places.NearbyRestaurant
+import com.example.nextin.data.places.demoQueueType
 import com.example.nextin.wear.PhoneQueueSync
+import kotlinx.coroutines.flow.drop
+import com.example.nextin.ui.theme.ThemeSettings
 import com.example.nextin.data.sample.SampleBusinessData
 import com.example.nextin.domain.queue.AlertSchedule
 import com.example.nextin.domain.queue.GracePeriod
@@ -116,6 +119,11 @@ class QueueViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         initialize()
+        viewModelScope.launch {
+            ThemeSettings.get(application).colourBlind.drop(1).collect {
+                wearSync.publish(mutableState.value, customerUid, clock.now() - System.currentTimeMillis())
+            }
+        }
         viewModelScope.launch {
             while (isActive) {
                 mutableNow.value = clock.now()
@@ -365,39 +373,19 @@ class QueueViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun registerDemoRestaurant(restaurant: NearbyRestaurant, onSuccess: (String) -> Unit) {
+        val eligibleType = restaurant.demoQueueType() ?: run {
+            mutableError.value = "This place can't have a queue on NextIn."
+            return
+        }
         val id = "google-demo:${restaurant.id}"
         val business = Business(
             id = id,
             name = restaurant.name,
             address = restaurant.address,
-            description = "NextIn demonstration queue. Not operated by this restaurant.",
+            description = "This place isn't on NextIn yet. Its queue here lets you try NextIn. Details from Google Maps.",
             latitude = restaurant.latitude,
             longitude = restaurant.longitude,
-            type = when (restaurant.primaryType) {
-                "restaurant", "meal_takeaway", "meal_delivery" ->
-                    BusinessType.RESTAURANT
-
-                "cafe", "coffee_shop", "tea_house",
-                "bubble_tea_store", "beverage_store",
-                "juice_shop" ->
-                    BusinessType.CAFE
-
-                "movie_theater" ->
-                    BusinessType.CINEMA
-
-                "store", "clothing_store", "shopping_mall",
-                "convenience_store", "book_store", "shoe_store",
-                "electronics_store", "supermarket" ->
-                    BusinessType.SHOP
-
-                "tourist_attraction", "travel_agency" ->
-                    BusinessType.TOURS_AND_ATTRACTIONS
-
-                "beauty_salon", "hair_salon", "nail_salon" ->
-                    BusinessType.SALON_AND_BEAUTY
-
-                else -> BusinessType.OTHER
-            },
+            type = eligibleType,
             queueOpen = true,
             settings = BusinessSettings(
                 seatingMode = SeatingMode.FCFS,

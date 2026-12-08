@@ -32,8 +32,6 @@ fun typeLabel(business: Business): String = when (business.type) {
     BusinessType.OTHER -> "Service"
 }
 
-fun isDemo(business: Business): Boolean = business.id.startsWith("google-demo:")
-
 fun countdown(millis: Long): String {
     val seconds = millis.coerceAtLeast(0L) / 1000
     return "%d:%02d".format(seconds / 60, seconds % 60)

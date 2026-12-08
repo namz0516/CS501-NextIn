@@ -58,19 +58,36 @@ private data class QueueStatusUi(
     val deadline: Long = 0L,
     val graceMinutes: Int = 0,
     val confirmed: Boolean = false,
+    val colourBlind: Boolean = false,
     val updatedAt: Long = 0L
 )
 
-private val Ink = Color(0xFFF5F5F7)
-private val Muted = Color(0xFFA1A1AA)
+private data class StatusColors(
+    val good: Color,
+    val onGood: Color,
+    val wait: Color,
+    val bad: Color
+)
+
+private val StandardColors = StatusColors(
+    good = Color(0xFF4CC28A),
+    onGood = Color(0xFF06281B),
+    wait = Color(0xFFF0B954),
+    bad = Color(0xFFEE8A93)
+)
+
+private val ColourBlindColors = StatusColors(
+    good = Color(0xFF5B8DEB),
+    onGood = Color(0xFF0B1830),
+    wait = Color(0xFFF2D35B),
+    bad = Color(0xFFF59A45)
+)
+
+private val Ink = Color(0xFFF7F8FA)
+private val Muted = Color(0xFFBCC8CD)
 private val Track = Color(0x1FFFFFFF)
-private val Blue = Color(0xFF3366FF)
-private val BlueText = Color(0xFF7BA0FF)
-private val Green = Color(0xFF30D158)
-private val OnGreen = Color(0xFF052E14)
-private val Yellow = Color(0xFFFFD60A)
-private val Red = Color(0xFFFF453A)
-private val RedText = Color(0xFFFF7A70)
+private val Teal = Color(0xFF087F8C)
+private val TealText = Color(0xFF75D0D7)
 
 @OptIn(ExperimentalTextApi::class)
 private fun variable(resource: Int, weight: Int) = Font(
@@ -79,8 +96,8 @@ private fun variable(resource: Int, weight: Int) = Font(
     variationSettings = FontVariation.Settings(FontVariation.weight(weight))
 )
 
-private val Display = FontFamily(variable(R.font.space_grotesk, 700))
-private val Sans = FontFamily(variable(R.font.inter, 500), variable(R.font.inter, 600), variable(R.font.inter, 700))
+private val Display = FontFamily(variable(R.font.rubik, 700))
+private val Sans = FontFamily(variable(R.font.rubik, 500), variable(R.font.rubik, 600), variable(R.font.rubik, 700))
 
 private fun ordinal(n: Int): String {
     val suffix = if (n % 100 in 11..13) "th" else when (n % 10) {
@@ -155,6 +172,7 @@ class MainActivity : ComponentActivity(), DataClient.OnDataChangedListener {
             deadline = deadline,
             graceMinutes = map.getInt("graceMinutes", 0),
             confirmed = map.getBoolean("confirmed", false),
+            colourBlind = map.getBoolean("colourBlind", false),
             updatedAt = map.getLong("updatedAt")
         )
     }
@@ -178,13 +196,14 @@ private fun QueueFace(value: QueueStatusUi) {
         lastStatus = value.status
     }
 
+    val colors = if (value.colourBlind) ColourBlindColors else StandardColors
     val remaining = (value.deadline - now).coerceAtLeast(0L)
     val total = value.graceMinutes * 60_000L
     val (ringColor, ringTrack, progress) = when (value.status) {
-        "WAITING" -> Triple(Blue, Track, 1f / (value.ahead + 1))
-        "CALLED" -> if (value.confirmed) Triple(Green, Track, 1f)
-        else Triple(Yellow, Yellow.copy(alpha = 0.18f), if (total > 0) remaining.toFloat() / total else 1f)
-        "EXPIRED" -> Triple(Red, Track, 1f)
+        "WAITING" -> Triple(Teal, Track, 1f / (value.ahead + 1))
+        "CALLED" -> if (value.confirmed) Triple(colors.good, Track, 1f)
+        else Triple(colors.wait, colors.wait.copy(alpha = 0.18f), if (total > 0) remaining.toFloat() / total else 1f)
+        "EXPIRED" -> Triple(colors.bad, Track, 1f)
         else -> Triple(Track, Track, 0f)
     }
     val animated by animateFloatAsState(progress.coerceIn(0f, 1f), tween(700), label = "ring")
@@ -213,22 +232,22 @@ private fun QueueFace(value: QueueStatusUi) {
                             value.ahead == 0 -> "You're next"
                             else -> "${value.ahead} ahead"
                         },
-                        BlueText,
+                        TealText,
                         bold = true,
                         size = 16
                     )
                 }
                 "CALLED" -> if (value.confirmed) {
-                    Chip("Checked in", Green, OnGreen)
+                    Chip("Checked in", colors.good, colors.onGood)
                     Big("Here", 40)
                     Caption(value.business, Muted)
                 } else {
-                    Chip("Your turn", Green, OnGreen)
+                    Chip("Your turn", colors.good, colors.onGood)
                     Big(if (value.deadline > 0L) countdown(remaining) else "Now", 46)
                     Caption("to check in", Muted)
                 }
                 "EXPIRED" -> {
-                    Caption("Check-in time ended", RedText, bold = true)
+                    Caption("Check-in time ended", colors.bad, bold = true)
                     Big("See staff", 26)
                     Caption(value.business, Muted)
                 }

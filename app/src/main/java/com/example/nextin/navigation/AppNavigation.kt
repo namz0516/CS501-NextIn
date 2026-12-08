@@ -1,5 +1,6 @@
 package com.example.nextin.navigation
 
+import androidx.compose.ui.graphics.Color
 import android.net.Uri
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -37,6 +38,7 @@ import com.example.nextin.ui.components.Tab
 import com.example.nextin.ui.queue.QueueViewModel
 import com.example.nextin.ui.theme.Body
 import com.example.nextin.ui.theme.NextIn
+import com.example.nextin.ui.theme.ThemeSettings
 import com.example.nextin.ui.welcome.PermissionScreen
 import com.example.nextin.ui.welcome.WelcomeScreen
 
@@ -104,10 +106,12 @@ fun AppNavigation(
     val error by queueViewModel.error.collectAsStateWithLifecycle()
     val c = NextIn.colors
     val context = LocalContext.current
+    val themeSettings = remember { ThemeSettings.get(context) }
+    val colourBlind by themeSettings.colourBlind.collectAsStateWithLifecycle()
 
     if (!ready) {
         Column(
-            Modifier.fillMaxSize().background(c.background).padding(24.dp),
+            Modifier.fillMaxSize().background(Color.Transparent).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -178,7 +182,7 @@ fun AppNavigation(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(c.background)) {
+    Box(modifier = Modifier.fillMaxSize().background(Color.Transparent)) {
         NavHost(
             navController = navController,
             startDestination = startRoute,
@@ -204,7 +208,9 @@ fun AppNavigation(
                         }
                     },
                     onStaffClick = { navController.navigate(Routes.STAFF) },
-                    onScanQr = onScanQr
+                    onScanQr = onScanQr,
+                    colourBlind = colourBlind,
+                    onColourBlindChange = { themeSettings.setColourBlind(it) }
                 )
             }
 
@@ -230,6 +236,13 @@ fun AppNavigation(
         }
 
         if (currentTab != null) {
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .windowInsetsTopHeight(WindowInsets.statusBars)
+                    .background(c.background.copy(alpha = 0.94f))
+            )
             BottomBar(
                 selected = currentTab,
                 inQueue = inQueue,
