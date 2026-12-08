@@ -58,7 +58,6 @@ private data class QueueStatusUi(
     val deadline: Long = 0L,
     val graceMinutes: Int = 0,
     val confirmed: Boolean = false,
-    val colourBlind: Boolean = false,
     val updatedAt: Long = 0L
 )
 
@@ -74,13 +73,6 @@ private val StandardColors = StatusColors(
     onGood = Color(0xFF06281B),
     wait = Color(0xFFF0B954),
     bad = Color(0xFFEE8A93)
-)
-
-private val ColourBlindColors = StatusColors(
-    good = Color(0xFF5B8DEB),
-    onGood = Color(0xFF0B1830),
-    wait = Color(0xFFF2D35B),
-    bad = Color(0xFFF59A45)
 )
 
 private val Ink = Color(0xFFF7F8FA)
@@ -172,7 +164,6 @@ class MainActivity : ComponentActivity(), DataClient.OnDataChangedListener {
             deadline = deadline,
             graceMinutes = map.getInt("graceMinutes", 0),
             confirmed = map.getBoolean("confirmed", false),
-            colourBlind = map.getBoolean("colourBlind", false),
             updatedAt = map.getLong("updatedAt")
         )
     }
@@ -196,7 +187,7 @@ private fun QueueFace(value: QueueStatusUi) {
         lastStatus = value.status
     }
 
-    val colors = if (value.colourBlind) ColourBlindColors else StandardColors
+    val colors = StandardColors
     val remaining = (value.deadline - now).coerceAtLeast(0L)
     val total = value.graceMinutes * 60_000L
     val (ringColor, ringTrack, progress) = when (value.status) {

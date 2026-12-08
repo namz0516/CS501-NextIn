@@ -12,17 +12,10 @@ class ThemeSettings private constructor(context: Context) {
     private val prefs = context.getSharedPreferences("theme_settings", Context.MODE_PRIVATE)
     private val current = MutableStateFlow(read())
     val mode: StateFlow<ThemeMode> = current.asStateFlow()
-    private val colourBlindState = MutableStateFlow(prefs.getBoolean(KEY_COLOUR_BLIND, false))
-    val colourBlind: StateFlow<Boolean> = colourBlindState.asStateFlow()
 
     fun set(mode: ThemeMode) {
         prefs.edit { putString(KEY_MODE, mode.name) }
         current.value = mode
-    }
-
-    fun setColourBlind(enabled: Boolean) {
-        prefs.edit { putBoolean(KEY_COLOUR_BLIND, enabled) }
-        colourBlindState.value = enabled
     }
 
     private fun read(): ThemeMode {
@@ -32,7 +25,6 @@ class ThemeSettings private constructor(context: Context) {
 
     companion object {
         private const val KEY_MODE = "mode"
-        private const val KEY_COLOUR_BLIND = "colour_blind"
 
         @Volatile
         private var instance: ThemeSettings? = null

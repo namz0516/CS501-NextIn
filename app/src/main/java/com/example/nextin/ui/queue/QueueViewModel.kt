@@ -11,8 +11,6 @@ import com.example.nextin.data.repository.LocalQueueRepository
 import com.example.nextin.data.places.NearbyRestaurant
 import com.example.nextin.data.places.demoQueueType
 import com.example.nextin.wear.PhoneQueueSync
-import kotlinx.coroutines.flow.drop
-import com.example.nextin.ui.theme.ThemeSettings
 import com.example.nextin.data.sample.SampleBusinessData
 import com.example.nextin.domain.queue.AlertSchedule
 import com.example.nextin.domain.queue.GracePeriod
@@ -119,11 +117,6 @@ class QueueViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         initialize()
-        viewModelScope.launch {
-            ThemeSettings.get(application).colourBlind.drop(1).collect {
-                wearSync.publish(mutableState.value, customerUid, clock.now() - System.currentTimeMillis())
-            }
-        }
         viewModelScope.launch {
             while (isActive) {
                 mutableNow.value = clock.now()

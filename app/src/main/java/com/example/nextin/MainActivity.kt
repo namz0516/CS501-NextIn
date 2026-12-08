@@ -147,8 +147,7 @@ class MainActivity : ComponentActivity() {
         val themeSettings = ThemeSettings.get(this)
         setContent {
             val themeMode by themeSettings.mode.collectAsState()
-            val colourBlind by themeSettings.colourBlind.collectAsState()
-            NextInTheme(themeMode, colourBlind) {
+            NextInTheme(themeMode) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     Image(
                         painter = painterResource(if (NextIn.colors.dark) R.drawable.mesh_dark else R.drawable.mesh_light),

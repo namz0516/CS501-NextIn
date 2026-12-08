@@ -5,7 +5,6 @@ import android.util.Log
 import com.example.nextin.data.model.QueueSnapshot
 import com.example.nextin.data.model.QueueStatus
 import com.example.nextin.domain.queue.QueuePolicy
-import com.example.nextin.ui.theme.ThemeSettings
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.wearable.DataItem
 import com.google.android.gms.wearable.PutDataMapRequest
@@ -40,8 +39,7 @@ class PhoneQueueSync(context: Context) {
             entry.calledAtMillis + business.settings.gracePeriodMinutes * 60_000L - serverOffsetMillis
         } else 0L
         val confirmed = entry?.confirmedArrival == true
-        val colourBlind = ThemeSettings.get(appContext).colourBlind.value
-        val payload = "$status|$name|$ahead|${entry?.id.orEmpty()}|$waitMinutes|${deadline / 1000}|$confirmed|$colourBlind"
+        val payload = "$status|$name|$ahead|${entry?.id.orEmpty()}|$waitMinutes|${deadline / 1000}|$confirmed"
         if (payload == lastPayload) return null
         lastPayload = payload
 
@@ -57,7 +55,6 @@ class PhoneQueueSync(context: Context) {
             dataMap.putLong("remaining", if (deadline > 0L) (deadline - System.currentTimeMillis()).coerceAtLeast(0L) else 0L)
             dataMap.putBoolean("confirmed", confirmed)
             dataMap.putInt("graceMinutes", business?.settings?.gracePeriodMinutes ?: 0)
-            dataMap.putBoolean("colourBlind", colourBlind)
         }.asPutDataRequest().setUrgent()
         return client.putDataItem(request).addOnFailureListener { error ->
             lastPayload = null //to avoid repeatedly sending identical info

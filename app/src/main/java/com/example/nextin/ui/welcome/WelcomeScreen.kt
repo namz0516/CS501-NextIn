@@ -25,8 +25,6 @@ fun WelcomeScreen(
     onCustomerClick: () -> Unit,
     onStaffClick: () -> Unit,
     onScanQr: () -> Unit,
-    colourBlind: Boolean,
-    onColourBlindChange: (Boolean) -> Unit
 ) {
     val c = NextIn.colors
     var page by rememberSaveable { mutableIntStateOf(0) }
@@ -86,11 +84,5 @@ fun WelcomeScreen(
         if (page > 0) QuietButton("Back", c.muted, { page-- }, Modifier.fillMaxWidth())
         OutlineButton("Scan a QR code", onScanQr, Modifier.fillMaxWidth(), icon = NextInIcons.Qr)
         QuietButton("For businesses", c.primaryText, onStaffClick, Modifier.fillMaxWidth())
-        ColourBlindRow(
-            checked = colourBlind,
-            onChange = onColourBlindChange,
-            hint = "You can change this later in Profile.",
-            showTile = false
-        )
     }
 }

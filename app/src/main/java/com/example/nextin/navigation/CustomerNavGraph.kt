@@ -199,7 +199,6 @@ fun NavGraphBuilder.customerNavGraph(
         val snapshot by queueViewModel.state.collectAsStateWithLifecycle()
         val themeSettings = ThemeSettings.get(LocalContext.current)
         val themeMode by themeSettings.mode.collectAsStateWithLifecycle()
-        val colourBlind by themeSettings.colourBlind.collectAsStateWithLifecycle()
         ProfileScreen(
             name = profileName(snapshot),
             history = queueViewModel.history(snapshot),
@@ -207,8 +206,6 @@ fun NavGraphBuilder.customerNavGraph(
             inQueue = queueViewModel.activeEntry(snapshot) != null,
             themeMode = themeMode,
             onThemeChange = { themeSettings.set(it) },
-            colourBlind = colourBlind,
-            onColourBlindChange = { themeSettings.setColourBlind(it) },
             onJoinAgain = { businessId -> navController.navigate(Routes.joinQueue(businessId)) },
             onStaff = { navController.navigate(Routes.STAFF) }
         )

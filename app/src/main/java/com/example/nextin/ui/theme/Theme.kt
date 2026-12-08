@@ -138,39 +138,6 @@ val DarkNextInColors = NextInColors(
     scrim = Color(0x99000000)
 )
 
-fun NextInColors.colourBlind(): NextInColors = if (dark) copy(
-    success = Color(0xFF5B8DEB),
-    onSuccess = Color(0xFF0B1830),
-    successText = Color(0xFF8DB5F5),
-    successSoft = Color(0x295B8DEB),
-    grace = Color(0xFFF2D35B),
-    onGrace = Color(0xFF3A3000),
-    graceText = Color(0xFFF2D35B),
-    graceSoft = Color(0x29F2D35B),
-    danger = Color(0xFFF59A45),
-    dangerFill = Color(0xFFA04A08),
-    dangerText = Color(0xFFF59A45),
-    dangerSoft = Color(0x33E8780C)
-) else copy(
-    success = Color(0xFF5B8DEB),
-    onSuccess = Color(0xFF0B1830),
-    successText = Color(0xFF2457B5),
-    successSoft = Color(0x245B8DEB),
-    grace = Color(0xFFE6C229),
-    onGrace = Color(0xFF3A3000),
-    graceText = Color(0xFF6B5A00),
-    graceSoft = Color(0x33E6C229),
-    danger = Color(0xFFE8780C),
-    dangerFill = Color(0xFFA04A08),
-    dangerText = Color(0xFFA04A08),
-    dangerSoft = Color(0x24E8780C)
-)
-
-val ColourBlindOn = Color(0xFF2F6FDB)
-val ColourBlindOff = Color(0xFFB85A06)
-val ColourBlindOnDark = Color(0xFF6FA0F0)
-val ColourBlindOffDark = Color(0xFFF59A45)
-
 val LocalNextInColors = staticCompositionLocalOf { LightNextInColors }
 
 object NextIn {
@@ -270,14 +237,14 @@ private fun scheme(c: NextInColors) = if (c.dark) {
 }
 
 @Composable
-fun NextInTheme(themeMode: ThemeMode = ThemeMode.SYSTEM, colourBlind: Boolean = false, content: @Composable () -> Unit) {
+fun NextInTheme(themeMode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -> Unit) {
     val dark = when (themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
     val base = if (dark) DarkNextInColors else LightNextInColors
-    val colors = if (colourBlind) base.colourBlind() else base
+    val colors = base
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {

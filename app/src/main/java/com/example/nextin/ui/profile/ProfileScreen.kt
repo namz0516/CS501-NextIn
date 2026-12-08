@@ -23,7 +23,6 @@ import com.example.nextin.data.model.QueueEntry
 import com.example.nextin.data.model.QueueStatus
 import com.example.nextin.notifications.AlertScheduler
 import com.example.nextin.notifications.QueueNotifier
-import com.example.nextin.ui.components.ColourBlindRow
 import com.example.nextin.ui.components.Hairline
 import com.example.nextin.ui.components.Monogram
 import com.example.nextin.ui.components.TypeTile
@@ -51,8 +50,6 @@ fun ProfileScreen(
     inQueue: Boolean,
     themeMode: ThemeMode,
     onThemeChange: (ThemeMode) -> Unit,
-    colourBlind: Boolean,
-    onColourBlindChange: (Boolean) -> Unit,
     onJoinAgain: (String) -> Unit,
     onStaff: () -> Unit
 ) {
@@ -124,9 +121,6 @@ fun ProfileScreen(
             onSelect = { onThemeChange(ThemeMode.entries[it]) },
             modifier = Modifier.fillMaxWidth()
         )
-        Panel {
-            ColourBlindRow(colourBlind, onColourBlindChange)
-        }
 
         Spacer(Modifier.height(4.dp))
         Panel {
