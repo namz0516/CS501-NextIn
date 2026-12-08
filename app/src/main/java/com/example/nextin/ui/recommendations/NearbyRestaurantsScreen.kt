@@ -47,6 +47,7 @@ import com.example.nextin.ui.components.EmptyState
 import com.example.nextin.ui.components.Hairline
 import com.example.nextin.ui.components.NIcon
 import com.example.nextin.ui.components.Panel
+import com.example.nextin.ui.components.PhotoAttribution
 import com.example.nextin.ui.components.PrimaryButton
 import com.example.nextin.ui.components.Segmented
 import com.example.nextin.ui.components.Skeleton
@@ -260,10 +261,7 @@ private fun ResultRow(restaurant: NearbyRestaurant, latitude: Double?, longitude
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(restaurant.name, style = TitleText.copy(fontSize = 15.sp), color = c.ink, maxLines = 2)
             Text(listOfNotNull(distance, shortAddress(restaurant.address).takeIf { it.isNotBlank() }).joinToString(" · "), style = Label, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (bitmap != null) {
-                val attribution = metadata?.attributions.orEmpty()
-                if (attribution.isNotBlank()) Text(android.text.Html.fromHtml(attribution, android.text.Html.FROM_HTML_MODE_LEGACY).toString(), style = Label.copy(fontSize = 10.sp), color = c.muted)
-            }
+            if (bitmap != null) metadata?.let { PhotoAttribution(it) }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CircleButton(NextInIcons.Navigate, "Directions to ${restaurant.name}", {
